@@ -8,7 +8,7 @@ function deploy() {
   if(!fs.existsSync(configFile)) throw Error('Run npm run configure first.');
   const config=read(configFile);
   const name=config.worker;
-  if(!/^codex-pocket-[0-9a-f]{12}$/.test(name)) throw Error('Unexpected Worker name. Check the configuration.');
+  if(!/^codex-(?:web-remote|pocket)-[0-9a-f]{12}$/.test(name)) throw Error('Unexpected Worker name. Check the configuration.');
   if(config.origin&&!config.origin.startsWith('https://'+name+'.')) throw Error('Unexpected host. Use a separate configuration for local tests.');
   if(!/^[0-9a-f]{64}$/.test(read(secretFile).HOST_SHA256)) throw Error('Run npm run configure to restore the host verifier.');
   const dry=process.argv.includes('--dry-run');

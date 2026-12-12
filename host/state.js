@@ -3,8 +3,17 @@ import path from 'node:path';
 import os from 'node:os';
 import net from 'node:net';
 import {random, hash, hex} from '../public/wire.js';
-export const root=process.env.POCKET_HOME || path.join(os.homedir(),'.config','codex-pocket');
-export const state=process.env.POCKET_STATE || path.join(os.homedir(),'.local','state','codex-pocket');
+// Reuse the original host identity, registry and URL if this is an in-place upgrade.
+const userConfig=path.join(os.homedir(),'.config');
+const currentDir=path.join(userConfig,'codex-web-remote');
+const formerDir=path.join(userConfig,'codex-pocket');
+export const configuredHome=process.env.CODEX_WEB_REMOTE_HOME||process.env.POCKET_HOME;
+export const configuredState=process.env.CODEX_WEB_REMOTE_STATE||process.env.POCKET_STATE;
+export const legacy=!configuredHome&&!fs.existsSync(path.join(currentDir,'connector.json'))&&
+  fs.existsSync(path.join(formerDir,'connector.json'));
+export const root=configuredHome||(legacy?formerDir:currentDir);
+export const state=configuredState||path.join(os.homedir(),'.local','state',legacy?'codex-pocket':'codex-web-remote');
+export const service=legacy?'codex-pocket.service':'codex-web-remote.service';
 export const socket=path.join(state,'control.sock');
 export const configFile=path.join(root,'connector.json');
 export const deviceFile=path.join(state,'devices.json');
@@ -26,7 +35,7 @@ export function read(file) {
   if (!st.isFile() || st.uid!==process.getuid() || (st.mode&0o077)!==0) throw Error('unsafe settings');
   return JSON.parse(fs.readFileSync(file,'utf8'));
 }
-export function findCodex(command=process.env.POCKET_CODEX_BIN||'codex') {
+export function findCodex(command=process.env.CODEX_WEB_REMOTE_BIN||process.env.POCKET_CODEX_BIN||'codex') {
   const candidates=path.isAbsolute(command)?[command]:[
     ...(process.env.PATH||'').split(path.delimiter).filter(p=>path.isAbsolute(p)).map(p=>path.join(p,command)),
     path.join(os.homedir(),'.local','bin',command)
@@ -37,7 +46,7 @@ export function findCodex(command=process.env.POCKET_CODEX_BIN||'codex') {
       if(fs.statSync(candidate).isFile()) return candidate;
     } catch {}
   }
-  throw Error('Install Codex CLI or set POCKET_CODEX_BIN to its absolute path.');
+  throw Error('Install Codex CLI or set CODEX_WEB_REMOTE_BIN to its absolute path.');
 }
 function dir(p) {
   if(!path.isAbsolute(p)) throw Error('Use absolute directories.');
@@ -58,8 +67,8 @@ export async function setup({origin,profiles,roots,codex,label}={}) {
   checkDir(root);
   checkDir(state);
   const existing=fs.existsSync(configFile)?read(configFile):null;
-  if(existing && !existing.worker) throw Error('This directory belongs to a different installation. Use separate POCKET_HOME and POCKET_STATE paths.');
-  const config=existing||{hostKey:random(),worker:'codex-pocket-'+hex(await hash(random())).slice(0,12),host:os.hostname(),origin:null};
+  if(existing && !existing.worker) throw Error('This directory belongs to a different installation. Use separate CODEX_WEB_REMOTE_HOME and CODEX_WEB_REMOTE_STATE paths.');
+  const config=existing||{hostKey:random(),worker:'codex-web-remote-'+hex(await hash(random())).slice(0,12),host:os.hostname(),origin:null};
   if(profiles?.length||!existing) {
     if(!profiles?.length) profiles=[{id:'main',home:process.env.CODEX_HOME||path.join(os.homedir(),'.codex')}];
     config.profiles=profiles.map(p=>validateProfile({id:p.id,home:dir(p.home),title:p.id==='main'?'Main':p.id}));
@@ -77,7 +86,7 @@ export async function setup({origin,profiles,roots,codex,label}={}) {
     if(config.origin&&config.origin!==origin) throw Error('Refusing to switch an existing relay origin.');
     config.origin=origin;
   }
-  if(Buffer.byteLength(socket)>106) throw Error('Set a shorter POCKET_STATE path for the Unix socket.');
+  if(Buffer.byteLength(socket)>106) throw Error('Set a shorter CODEX_WEB_REMOTE_STATE path for the Unix socket.');
   save(configFile,config);
   save(secretFile,{HOST_SHA256:hex(await hash(config.hostKey))});
   return config;

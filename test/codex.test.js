@@ -77,11 +77,11 @@ test('installed app-server with a local deterministic provider, two independent 
   assert.ok(preview.questions[0].canAccept);
   const file=path.join(f.cwd,'sample.txt');
   assert.ok(preview.questions[0].detail.includes(file));
-  assert.ok(preview.questions[0].detail.includes('Codex Pocket integration check'));
+  assert.ok(preview.questions[0].detail.includes('Codex Web Remote integration check'));
   assert.equal(fs.existsSync(file),false);
   await send(a,'respond',{id:patch.id,ref:preview.questions[0].ref,decision:'accept'});
   await awaitView(a,patch.id,d=>d.turnStatus==='completed');
-  assert.equal(fs.readFileSync(file,'utf8'),'Codex Pocket integration check\n');
+  assert.equal(fs.readFileSync(file,'utf8'),'Codex Web Remote integration check\n');
 });
 
 test('per-profile model options, real next-turn choices, and unsupported pair rejection',async t=>{

@@ -2,24 +2,24 @@
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import qr from 'qrcode-generator';
-import {control,configFile,read} from './state.js';
+import {control,configFile,read,service} from './state.js';
 
 const [cmd='status',...opts]=process.argv.slice(2);
 const stamp=ms=>new Date(ms).toLocaleString(undefined,{dateStyle:'short',timeStyle:'short'});
 const help=()=>console.log([
-  "Codex Pocket  ·  Browser access",
-  "  codex-pocket pair             Issue a one-time pairing invitation (10 minutes)",
-  "  codex-pocket pair --window    Show a desktop QR code with copy buttons",
-  "  codex-pocket pair --view      Pair a view-only browser",
-  "  codex-pocket status           Show the URL and connection state",
-  "  codex-pocket devices          List paired devices",
-  "  codex-pocket revoke ID        Revoke one device",
-  "  codex-pocket cancel           Invalidate unused pairing invitations",
-  "  codex-pocket revoke-all       Revoke all devices and invitations",
-  "  codex-pocket stop             Stop the connector",
-  "  codex-pocket start            Start the connector",
-  "  codex-pocket disable          Stop and disable automatic start",
-  "  codex-pocket enable           Start and enable at login",
+  "Codex Web Remote  ·  Control your local Codex CLI from a browser",
+  "  codex-web-remote pair             Issue a one-time pairing invitation (10 minutes)",
+  "  codex-web-remote pair --window    Show a desktop QR code with copy buttons",
+  "  codex-web-remote pair --view      Pair a view-only browser",
+  "  codex-web-remote status           Show the URL and connection state",
+  "  codex-web-remote devices          List paired devices",
+  "  codex-web-remote revoke ID        Revoke one device",
+  "  codex-web-remote cancel           Invalidate unused pairing invitations",
+  "  codex-web-remote revoke-all       Revoke all devices and invitations",
+  "  codex-web-remote stop             Stop the connector",
+  "  codex-web-remote start            Start the connector",
+  "  codex-web-remote disable          Stop and disable automatic start",
+  "  codex-web-remote enable           Start and enable at login",
 ].join('\n'));
 function grid(link) {
   const q=qr(0,'M');q.addData(link);q.make();
@@ -42,8 +42,8 @@ function popup(data) {
 async function main() {
   if(['help','--help','-h'].includes(cmd)) return help();
   if(['start','stop','enable','disable'].includes(cmd)) {
-    execFileSync('/usr/bin/systemctl',['--user',cmd,...(['disable','enable'].includes(cmd)?['--now']:[]),'codex-pocket.service'],{stdio:'inherit'});
-    console.log('Codex Pocket · '+cmd);
+    execFileSync('/usr/bin/systemctl',['--user',cmd,...(['disable','enable'].includes(cmd)?['--now']:[]),service],{stdio:'inherit'});
+    console.log('Codex Web Remote · '+cmd);
     return;
   }
   if(cmd==='pair') {
@@ -57,7 +57,7 @@ async function main() {
     console.log('\n'+r.origin+'\n');
     terminal(rows);
     console.log('\n'+(r.view?"View only":"Control")+' · Expires '+stamp(r.until)+" (one use only)");
-    console.log("On the Pocket pairing screen, choose Scan QR or enter the code below.\n");
+    console.log("In the browser, choose Scan QR or enter the code below.\n");
     console.log('  '+code+'\n');
     console.log("Use only on trusted devices. Do not share the code or QR.");
     return;
@@ -76,7 +76,7 @@ async function main() {
   if(cmd==='devices') for(const d of s.devices) console.log(d.id+'  '+d.label+'  '+(d.access==='view'?"View only":"Control")+"  Expires "+stamp(d.until));
 }
 main().catch(err=>{
-  const message=['ENOENT','ECONNREFUSED'].includes(err.code)?"Connector offline. Run codex-pocket start.":err.message;
+  const message=['ENOENT','ECONNREFUSED'].includes(err.code)?"Connector offline. Run codex-web-remote start.":err.message;
   if(opts.includes('--window')&&err.code!=='ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
     try {popup({error:message});} catch {}
   } else {

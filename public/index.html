@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Browser-based remote control for your local Codex CLI. Pair this browser to resume sessions, steer running tasks and review approvals.">
   <meta name="theme-color" content="#f7f8fa">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Pocket">
+  <meta name="apple-mobile-web-app-title" content="Web Remote">
   <meta name="robots" content="noindex, nofollow">
-  <title>Codex Pocket</title>
+  <title>Codex Web Remote</title>
   <link rel="icon" href="/icon.svg">
   <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="manifest" href="/app.webmanifest">
@@ -18,7 +19,7 @@
   <div id="toast" hidden role="status"></div>
   <main id="welcome" class="welcome">
     <section class="pairCard">
-      <div class="brand"><img src="/icon.svg" alt="" width="36" height="36"><b>Codex <span>Pocket</span></b></div>
+      <div class="brand"><img src="/icon.svg" alt="" width="36" height="36"><b>Codex <span>Web Remote</span></b></div>
       <div id="checking"><p class="muted" id="checkText">Checking this device…</p>
         <div id="reconnect" hidden><button id="retry" class="primary">Reconnect</button><button class="quiet" id="repair">Pair again</button></div>
       </div>
@@ -31,22 +32,24 @@
               <rect x="57" y="31" width="94" height="55" rx="3" fill="#174a41" stroke="none"/>
               <path d="m70 48 7 6-7 6m15 0h13" stroke="#d0f8ac"/>
               <path d="M70 72h33m6 0h15" stroke="#88afa2"/>
-              <path d="M169 61h72" stroke="#76a798" stroke-dasharray="2 6"/>
-              <circle cx="205" cy="61" r="17" fill="#c9f090" stroke="none"/>
-              <rect x="199" y="60" width="12" height="9" rx="2" stroke-width="2"/>
-              <path d="M201 60v-4a4 4 0 0 1 8 0v4" stroke-width="2"/>
-              <rect x="250" y="15" width="53" height="93" rx="10" fill="white"/>
-              <path d="M270 23h13m-12 77h11" stroke-width="2"/>
-              <rect x="257" y="34" width="32" height="17" rx="5" fill="#d2efc1" stroke="none"/>
-              <path d="M263 42h17" stroke-width="2"/>
-              <rect x="264" y="57" width="32" height="26" rx="5" fill="#1b5d4c" stroke="none"/>
-              <path d="M270 66h20m-20 7h11" stroke="white" stroke-width="2"/>
+              <path d="M167 61h51" stroke="#76a798" stroke-dasharray="2 6"/>
+              <circle cx="191" cy="61" r="16" fill="#c9f090" stroke="none"/>
+              <rect x="185" y="60" width="12" height="9" rx="2" stroke-width="2"/>
+              <path d="M187 60v-4a4 4 0 0 1 8 0v4" stroke-width="2"/>
+              <rect x="220" y="25" width="106" height="76" rx="8" fill="white"/>
+              <path d="M220 42h106M248 42v59" stroke-width="2"/>
+              <path d="M229 34h1m6 0h1m6 0h1" stroke-width="3"/>
+              <path d="M228 53h12m-12 10h9m-9 10h11" stroke="#86ac9e"/>
+              <rect x="280" y="50" width="36" height="14" rx="5" fill="#d2efc1" stroke="none"/>
+              <path d="M288 57h20" stroke-width="2"/>
+              <rect x="256" y="69" width="47" height="23" rx="5" fill="#1b5d4c" stroke="none"/>
+              <path d="M263 77h33m-33 7h17" stroke="white" stroke-width="2"/>
             </g>
           </svg>
         </div>
         <h1>Connect to your computer</h1>
-        <p class="muted hint">Run this on your computer. Then scan the QR here or paste the pairing code.</p>
-        <button type="button" id="copyCmd" class="copycmd" title="Copy command"><code>codex-pocket pair</code><span data-icon="copy"></span></button>
+        <p class="muted hint">Run this command on the host. Paste the pairing code here or scan the QR to control Codex in this browser.</p>
+        <button type="button" id="copyCmd" class="copycmd" title="Copy command"><code>codex-web-remote pair</code><span data-icon="copy"></span></button>
         <div class="scanActions">
           <button id="scanCode" type="button" aria-haspopup="dialog">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M3 12h18M8 7v2m4-2v2m4-2v2M8 15v2m4-2v2m4-2v2"/></svg>
@@ -75,7 +78,7 @@
   <div id="desk" class="desk" hidden>
     <aside id="sidebar" aria-label="Projects and chats">
       <header class="sidehead">
-        <div class="wordmark">Codex <span>Pocket</span></div>
+        <div class="wordmark">Codex <span>Web Remote</span></div>
         <button class="iconbtn" id="groupMode" aria-pressed="true" aria-label="Sort by recent" title="Sort by recent" data-icon="filter"></button>
         <button class="iconbtn" id="find" aria-label="Search chats" title="Search chats (⌘/Ctrl + K)" data-icon="search" aria-expanded="false"></button>
       </header>

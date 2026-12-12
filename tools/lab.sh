@@ -10,7 +10,7 @@ case "$1" in
   *) echo 'Choose browser, history, or screenshots.' >&2; exit 2 ;;
 esac
 lab=$(mktemp -d -t pocket-lab.XXXXXXXX)
-export POCKET_HOME="$lab/config-local" POCKET_STATE="$lab/state-local"
+export CODEX_WEB_REMOTE_HOME="$lab/config-local" CODEX_WEB_REMOTE_STATE="$lab/state-local"
 export XDG_CONFIG_HOME="$lab/xdg" WRANGLER_SEND_METRICS=false NO_COLOR=1 SYNTHETIC=1
 mkdir -p tmp/shots "$XDG_CONFIG_HOME"
 worker=''
@@ -35,7 +35,7 @@ harness=$!
 ready=0
 for ((i=0;i<165;i++)); do
   if ! kill -0 "$harness" 2>/dev/null; then tail -15 "$lab/fixture.log"; exit 1; fi
-  if [[ -S "$POCKET_STATE/control.sock" ]] && node --input-type=module -e "import {control} from './host/state.js';process.exit((await control({action:'status'})).ready?0:1)" 2>/dev/null; then
+  if [[ -S "$CODEX_WEB_REMOTE_STATE/control.sock" ]] && node --input-type=module -e "import {control} from './host/state.js';process.exit((await control({action:'status'})).ready?0:1)" 2>/dev/null; then
     ready=1;break
   fi
   sleep .4

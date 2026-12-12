@@ -1,9 +1,9 @@
 {
   "id": "/",
-  "name": "Codex Pocket",
-  "short_name": "Pocket",
+  "name": "Codex Web Remote",
+  "short_name": "Web Remote",
   "lang":"en",
-  "description": "Continue Codex sessions on your own computer from a paired browser.",
+  "description": "Browser-based remote control for your local Codex CLI.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

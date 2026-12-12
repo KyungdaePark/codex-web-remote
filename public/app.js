@@ -58,8 +58,8 @@ for(const d of document.querySelectorAll('dialog')) d.addEventListener('click',e
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) d.close();
 });
 $('copyCmd').onclick=async()=>{
-  try {await navigator.clipboard.writeText('codex-pocket pair');toast(L("Command copied."));}
-  catch {toast(L("Run codex-pocket pair in a terminal."));}
+  try {await navigator.clipboard.writeText('codex-web-remote pair');toast(L("Command copied."));}
+  catch {toast(L("Run codex-web-remote pair in a terminal."));}
 };
 function entry(error='') {
   show('welcome');show('desk',false);show('entry');show('checking',false);
@@ -174,7 +174,7 @@ function settings(full=false) {
     parts.unshift(view.thread.title+'\n'+view.thread.cwd+'\n'+pairTitle(view.thread));
     if(canWrite&&active()&&!view.attached) actions.push([L("Join approvals"),()=>write('join'),'primary']);
   }
-  parts.push(L("This personal web app uses the Codex CLI on your computer. Run codex-pocket pair to connect another browser."));
+  parts.push(L("This browser controls Codex CLI on your computer. Run codex-web-remote pair to connect another browser."));
   actions.push([L("Unpair"),unpair,'quiet danger'],[L("Close"),null,'secondary']);
   modal(full?L("Chat details"):L("Connection settings"),parts,actions);
 }
@@ -186,7 +186,7 @@ async function unpair() {
     await link.call('unpair');
     await device(null);
     location.replace('/');
-  } catch {stop=false;toast(L("Run codex-pocket devices on your computer to check the pairing."));openLink();}
+  } catch {stop=false;toast(L("Run codex-web-remote devices on your computer to check the pairing."));openLink();}
 }
 $('settings').onclick=()=>settings();
 $('more').onclick=()=>settings(true);
@@ -392,7 +392,7 @@ function resetView(keep=true) {
   for(const id of ['messages','questions','queue','turnStatus','note']) $(id).replaceChildren();
   $('mode').value='read';$('how').value='steer';$('prompt').value='';
   $('reload').disabled=false;
-  document.title='Codex Pocket';
+  document.title='Codex Web Remote';
 }
 function openThread(id,folder) {
   if(id===selected && id!=='new') {refresh();return;}
@@ -429,7 +429,7 @@ function updateHeader() {
   set('title',selected==='new'?L("New chat"):t?.title||L("Chat"));
   set('context',[t?.cwd?shortPath(t.cwd):info.host,label(),active()?L("In progress"):null].filter(Boolean).join(' · '));
   $('dot').classList.toggle('inactive',!active());
-  document.title=(active()?'● ':'')+label()+' · Codex Pocket';
+  document.title=(active()?'● ':'')+label()+' · Codex Web Remote';
 }
 
 function updateSend() {

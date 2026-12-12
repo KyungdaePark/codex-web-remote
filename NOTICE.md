@@ -1,6 +1,6 @@
 # Project and third-party notices
 
-Codex Pocket is an independent client. Codex, ChatGPT and GPT are names used to identify the OpenAI products and models the client works with. This repository does not include Codex binaries, model weights, account credentials or an OpenAI endorsement.
+Codex Web Remote is an independent client. Codex, ChatGPT and GPT are names used to identify the OpenAI products and models the client works with. This repository does not include Codex binaries, model weights, account credentials or an OpenAI endorsement.
 
 ## Browser distribution
 

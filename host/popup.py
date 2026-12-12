@@ -8,12 +8,12 @@ from tkinter import messagebox
 
 data = json.load(sys.stdin)
 window = tk.Tk()
-window.title("Codex Pocket")
+window.title("Codex Web Remote")
 window.configure(bg="white", padx=22, pady=14)
 window.resizable(False, False)
 if data.get("error"):
     window.withdraw()
-    messagebox.showerror("Codex Pocket", data["error"])
+    messagebox.showerror("Codex Web Remote", data["error"])
     window.destroy()
     sys.exit(0)
 font = "DejaVu Sans"
@@ -22,9 +22,9 @@ rows = data["rows"]
 scale = max(3, min(7, (window.winfo_screenheight()-300)//len(rows)))
 size = len(rows)*scale
 tk.Label(window, bg="white", fg=teal,
-         text="Codex Pocket   ·   "+("View only" if data["view"] else "Pair device"),
+         text="Codex Web Remote   ·   "+("View only" if data["view"] else "Pair device"),
          font=(font, 14, "bold")).pack()
-tk.Label(window, bg="white", fg="#274c43", text="Choose Scan QR in Pocket, or paste the code below.",
+tk.Label(window, bg="white", fg="#274c43", text="Scan the QR in your browser or paste the code below.",
          font=(font, 10)).pack(pady=(6, 0))
 canvas = tk.Canvas(window, width=size, height=size, bg="white", highlightthickness=0)
 canvas.pack()

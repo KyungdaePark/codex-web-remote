@@ -1,4 +1,4 @@
-# Run Codex Pocket on your own host
+# Run Codex Web Remote on your own host
 
 [English](../README.md) · [한국어](../README.ko.md) · [Security](../SECURITY.md)
 
@@ -29,7 +29,7 @@ npm run configure -- \
 
 Each `--profile` takes `name=/absolute/home`. Names must have 1–32 lowercase ASCII letters, digits, underscores or hyphens, starting with a letter or digit. The connector does not copy authentication files. To find Codex outside PATH, pass `--codex /absolute/path/to/codex`.
 
-Specify `--root` more than once for multiple parent directories. Each must already exist. Choose a child directory of a root for project edits. The folder picker accepts absolute paths. Hidden directories, the Pocket checkout itself and filesystem roots are unsuitable workspaces. Roots constrain the working directory for new or resumed turns. Existing history and active-turn controls are still available across the selected CLI profile. See [security boundaries](../SECURITY.md#what-a-paired-browser-can-do).
+Specify `--root` more than once for multiple parent directories. Each must already exist. Choose a child directory of a root for project edits. The folder picker accepts absolute paths. Hidden directories, the Web Remote checkout itself and filesystem roots are unsuitable workspaces. Roots constrain the working directory for new or resumed turns. Existing history and active-turn controls are still available across the selected CLI profile. See [security boundaries](../SECURITY.md#what-a-paired-browser-can-do).
 
 Rerunning configure preserves the host key and Worker identity. Passing profiles or roots replaces the corresponding list, so include every entry you want to keep. Restart the connector after changing settings.
 
@@ -48,11 +48,11 @@ Use your own account. The deployment tool reads the generated Worker name from t
 
 ```bash
 npm run install:service
-~/.local/bin/codex-pocket status
-~/.local/bin/codex-pocket pair --view
+~/.local/bin/codex-web-remote status
+~/.local/bin/codex-web-remote pair --view
 ```
 
-The installer creates a per-user service and a launcher under `~/.local/bin`. It refuses to overwrite a different service or launcher. It does not change your shell configuration. If the directory is on PATH you can use `codex-pocket` from any terminal. The service belongs to the logged-in user. Complete logout, sleep or loss of power can disconnect the host.
+The installer creates a per-user service and a launcher under `~/.local/bin`. It refuses to overwrite a different service or launcher. It does not change your shell configuration. If the directory is on PATH you can use `codex-web-remote` from any terminal. The service belongs to the logged-in user. Complete logout, sleep or loss of power can disconnect the host.
 
 ## Foreground mode
 
@@ -65,34 +65,39 @@ npm run host
 Use a second terminal in the same checkout.
 
 ```bash
-npm run pocket -- status
-npm run pocket -- pair --view
+npm run remote -- status
+npm run remote -- pair --view
 ```
 
 The foreground process exits with Ctrl+C. It still needs access to Codex's Unix sockets. On Linux, the connector can launch a missing server with `systemd-run --user` using the selected Codex home. You can also start that server yourself with the CLI.
 
-## Pair a phone
+## Pair a browser
 
-1. Open the exact HTTPS URL printed by `codex-pocket status`. For iPhone, use Safari's **Share → Add to Home Screen → Open as Web App**, then open the icon. [Apple's instructions](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/27/ios/27) cover the menu.
-2. On your computer, run `codex-pocket pair --view` to start with read-only access, or `codex-pocket pair` for control. Use `--window` to display a desktop QR and copy buttons.
-3. Tap **Scan QR** inside Pocket and allow camera access. Point the phone at the code. The scanner extracts the invitation without following the URL. If you have a QR image on this device, choose **Use photo**. Delete sensitive screenshots when finished.
-4. Check the device name and tap **Pair this browser**. This step creates the registered device. A successful scan alone does not register it.
+1. On the host, run `codex-web-remote status` to see the deployment URL. Open it in a trusted browser on another computer, tablet or phone.
+2. Run `codex-web-remote pair --view` on the host to start with read-only access, or `codex-web-remote pair` for control. Add `--window` to display the QR with copy buttons.
+3. In the browser, paste the one-time code. If you have a camera, select **Scan QR** to read the invitation without opening a new tab. **Use photo** accepts a QR image already on the device. Delete sensitive screenshots when finished.
+4. Check the device name and select **Pair this browser**. A successful scan alone does not register it.
+5. Open the project sidebar, choose the host profile and select an existing conversation. To check the connection and current settings, click the status icon or enter `/status`.
 
-Use a fresh invitation for every browser. A regular browser and an installed web app may have separate storage. Keep both entries only if you use both. On Android, follow [Chrome's web app instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid). On desktop, install the app from the browser menu.
+### Optional installation
+
+A regular browser tab is enough. On desktop, you can also install the web app from the browser menu. For iPhone, use Safari's **Share → Add to Home Screen → Open as Web App** before pairing, then launch from the icon and use the built-in scanner. [Apple's instructions](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/27/ios/27) cover the menu. On Android, follow [Chrome's web app instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid).
+
+Use a fresh invitation for every browser. A regular browser and an installed web app can have separate storage. Keep both entries only if you use both.
 
 ## Host commands
 
 | Command | Effect |
 | --- | --- |
-| `codex-pocket status` | Show the URL, connection and device counts |
-| `codex-pocket devices` | List device IDs, names, access and expiration |
-| `codex-pocket pair` | Create a one-use control invitation |
-| `codex-pocket pair --view --window` | Display a view-only invitation in a desktop window |
-| `codex-pocket cancel` | Expire outstanding pairing invitations |
-| `codex-pocket revoke ID` | Disconnect and forget one paired browser |
-| `codex-pocket revoke-all` | Remove every enrollment and unused invitation |
-| `codex-pocket stop` / `start` | Temporarily disconnect or reconnect the host service |
-| `codex-pocket disable` / `enable` | Turn automatic startup off or on and stop or start the service |
+| `codex-web-remote status` | Show the URL, connection and device counts |
+| `codex-web-remote devices` | List device IDs, names, access and expiration |
+| `codex-web-remote pair` | Create a one-use control invitation |
+| `codex-web-remote pair --view --window` | Display a view-only invitation in a desktop window |
+| `codex-web-remote cancel` | Expire outstanding pairing invitations |
+| `codex-web-remote revoke ID` | Disconnect and forget one paired browser |
+| `codex-web-remote revoke-all` | Remove every enrollment and unused invitation |
+| `codex-web-remote stop` / `start` | Temporarily disconnect or reconnect the host service |
+| `codex-web-remote disable` / `enable` | Turn automatic startup off or on and stop or start the service |
 
 ## Troubleshooting
 
@@ -101,13 +106,27 @@ Use a fresh invitation for every browser. A regular browser and an installed web
 | Installed app asks to register again | Open the app first, issue a fresh code, then use its built-in scanner. Clearing site data also removes the key. |
 | No camera preview | Check HTTPS and camera permission for the installed app. Close other camera users. Use **Use photo** or paste a code if needed. |
 | Code rejected | Confirm the exact deployment URL. Codes expire in 10 minutes, after use or on connector restart. |
-| No chats in a profile | Check `CODEX_HOME=/path/to/home codex login status`, then try **Runs**. Pocket filters by the current login. |
-| A chat has another writer | Finish work in its original CLI process. Pocket will not force a takeover. |
-| Pairing page opens but the host is unavailable | Check host power, network and `codex-pocket status`. Inspect `journalctl --user -u codex-pocket.service -n 30 --no-pager` locally. |
+| No chats in a profile | Check `CODEX_HOME=/path/to/home codex login status`, then try **Runs**. The client filters by the current login. |
+| A chat has another writer | Finish work in its original CLI process. The web client will not force a takeover. |
+| Pairing page opens but the host is unavailable | Check host power, network and `codex-web-remote status`. Inspect `journalctl --user -u codex-web-remote.service -n 30 --no-pager` locally. |
 | CLI updated, model list unchanged | Compare `codex --version` with the selected home's `codex app-server daemon version`. Avoid restarting a server with active tasks. |
+
+## Upgrading an existing installation
+
+Codex Web Remote was previously named Codex Pocket. When updating an existing checkout, keep the original host directory, Worker name, deployment URL and browser storage. The connector reuses `~/.config/codex-pocket` and `~/.local/state/codex-pocket` when the old configuration exists and no new one has been created. The original `codex-pocket.service` remains in use for those installations.
+
+Update the Git remote, pull the changes and install dependencies in the same checkout.
+
+```bash
+git remote set-url origin https://github.com/KyungdaePark/codex-web-remote.git
+git pull --ff-only
+npm ci
+```
+
+Use `npm run remote -- status` even if you have only the old launcher. The installer can add `codex-web-remote` alongside an existing launcher for an unchanged service. The old `POCKET_HOME`, `POCKET_STATE` and `POCKET_CODEX_BIN` environment overrides are still accepted. Do not run two connectors against the same deployment.
 
 ## Update and remove
 
-After reviewing changes, run `npm ci` in the checkout. Redeploy with `npm run deploy` if the web app or relay changed. Restart the connector with `systemctl --user restart codex-pocket.service` for host changes. Registered devices persist. Unused invitations expire.
+After reviewing changes, run `npm ci` in the checkout. Redeploy with `npm run deploy` if the web app or relay changed. Restart the connector with `systemctl --user restart codex-web-remote.service` for host changes. Registered devices persist. Unused invitations expire.
 
 To retire an installation, revoke all devices while the connector is running, disable the connector, then delete the assigned Worker in your own Cloudflare account. Verify the exact Worker name first. Check the [local file locations](../SECURITY.md#private-files) before removing installation data. Leave your CLI homes intact.

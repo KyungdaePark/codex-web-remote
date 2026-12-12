@@ -6,7 +6,7 @@ import {Codex} from '../host/codex.js';
 import {fixture} from './fixture.mjs';
 import {setTimeout as delay} from 'node:timers/promises';
 const settings=read(configFile);
-if(!process.env.POCKET_HOME||!process.env.POCKET_STATE||!/^http:\/\/127\.0\.0\.1:\d+$/.test(settings.origin)||fs.existsSync(socket))
+if(!process.env.CODEX_WEB_REMOTE_HOME||!process.env.CODEX_WEB_REMOTE_STATE||!/^http:\/\/127\.0\.0\.1:\d+$/.test(settings.origin)||fs.existsSync(socket))
   throw Error('A private, idle, loopback-only test configuration is required.');
 const demo=await fixture();
 process.once('uncaughtException',async err=>{console.error(err);await demo.close();process.exit(1);});
@@ -30,20 +30,20 @@ if(process.env.POCKET_LONG_TEST==='1') {
     ['atlas-web',['Improve mobile navigation','Compare rendering times','Refine the chart legend']],
     ['field-notes',['Verify the results table','Document the experiment','Summarize related work']],
     ['studio-kit',['Check narrow layouts','Fix the portrait preview','Run browser checks']],
-    ['codex-pocket',['Review device pairing','Add a model picker']]
+    ['codex-web-remote',['Review device pairing','Add a model picker']]
   ]) {
     const cwd=demo.dir+'/'+folder;
     fs.mkdirSync(cwd);
     for(const text of titles) await seed(text,cwd);
   }
-  const cwd=demo.dir+'/codex-pocket';
+  const cwd=demo.dir+'/codex-web-remote';
   if(process.env.POCKET_GALLERY==='1') {
     await seed('Keep scroll position stable',cwd);
-    await seed('How did the scroll fix hold up on mobile?',cwd);
+    await seed('Check scrollback across browsers',cwd);
   } else {
     const id=await seed('Keep scroll position stable',cwd);
     for(let n=1;n<=80;n++) await seed('Entry '+String(n).padStart(3,'0')+' · Scrollback check',cwd,id);
-    await seed('How did the scroll fix hold up on mobile?',cwd,id);
+    await seed('Check scrollback across browsers',cwd,id);
   }
 } else {
   for(const text of ['Summarize the results','Check remaining warnings','Run the examples again','Review the latest changes'])

@@ -40,7 +40,7 @@ export async function fixture() {
     let row;
     if(prompt.includes('PATCHCHECK')&&!lastOutput) {
       row={type:'custom_tool_call',call_id:'call_'+randomUUID(),name:'apply_patch',
-        input:'*** Begin Patch\n*** Add File: sample.txt\n+Codex Pocket integration check\n*** End Patch\n'};
+        input:'*** Begin Patch\n*** Add File: sample.txt\n+Codex Web Remote integration check\n*** End Patch\n'};
     } else if((prompt.includes('QUESTION')||prompt==='Prepare a release note for this fix.')&&!lastOutput) {
       row={type:'function_call',call_id:'call_'+randomUUID(),name:'request_user_input',namespace:'message_user',arguments:JSON.stringify({
         questions:[{id:'review',header:'Review',question:'How should I present the results?',options:[
@@ -52,7 +52,7 @@ export async function fixture() {
         cmd:'/usr/bin/printf POCKET_LOCAL_APPROVAL',sandbox_permissions:'require_escalated',justification:'Allow this local test command?'
       })};
     } else {
-      const text=prompt==='How did the scroll fix hold up on mobile?'?
+      const text=prompt==='Check scrollback across browsers'?
         "**All 82 messages stayed in order.** I loaded four earlier pages and kept the first visible message in place as new content arrived.\n\n## Scrollback checks\n\n| Browser | Missing | Duplicates |\n| --- | --- | --- |\n| Chrome | 0 | 0 |\n| Mobile WebKit | 0 | 0 |\n\nThe reading position moved by less than one pixel in both browsers.\n\n```bash\nnpm run test:history\n```\n\nI also verified that the **jump to latest** button returns to the newest reply.":
         'Test run complete.\n\n**Checks**\n\n- Six local files\n- No new warnings\n\n| Step | Result |\n| --- | --- |\n| Read files | Passed |\n| Build summary | Passed |\n\nReady for review.';
       row={id:'msg_'+randomUUID(),role:'assistant',type:'message',phase:'final_answer',content:[{type:'output_text',text,annotations:[]}]};

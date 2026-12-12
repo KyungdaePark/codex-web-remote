@@ -25,6 +25,12 @@ async function run([engine,w,h]) {
     p.on('console',m=>{if(m.type()==='error') console.log('browser log',m.text().slice(0,120));});
     const res=await p.goto(origin+(mobile?'/#pair='+r.code:'/'));
     assert.equal(res.status(),200);
+    assert.equal(await p.title(),'Codex Web Remote');
+    assert.equal(await p.innerText('#copyCmd code'),'codex-web-remote pair');
+    const manifest=await p.evaluate(()=>fetch('/app.webmanifest').then(r=>r.json()));
+    assert.equal(manifest.name,'Codex Web Remote');
+    assert.equal(manifest.id,'/');
+    assert.equal(manifest.display,'standalone');
     await p.waitForSelector('#pairForm');
     assert.equal(p.url(),origin+'/');
     if(!mobile) await p.fill('#code',r.code.match(/.{4}/g).join('-'));
@@ -33,6 +39,12 @@ async function run([engine,w,h]) {
     await p.waitForFunction(()=>!document.querySelector('#pairError').hidden || !document.querySelector('#desk').hidden);
     if(await p.locator('#pairError').isVisible()) throw Error(await p.innerText('#pairError'));
     await p.waitForSelector('.row');
+    assert.equal(await p.innerText('.wordmark'),'Codex Web Remote');
+    const fits=await p.evaluate(()=>{
+      const name=document.querySelector('.wordmark').getBoundingClientRect();
+      return name.right<=document.getElementById('groupMode').getBoundingClientRect().left;
+    });
+    assert.ok(fits);
     pairId=(await control({action:'status'})).devices.find(d=>d.label===label)?.id;
     assert.ok(pairId);
     console.log(engine.name(),w,'registration OK',await p.locator('.row').count(),'rows');

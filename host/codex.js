@@ -121,7 +121,7 @@ function interpret(err) {
 async function startServer(profile,config) {
   // A transient unit keeps the official app-server independent of the browser connector.
   // It uses the normal per-home Unix control socket. No TCP listener, new auth or copying.
-  const args=['--user','--quiet','--collect','--unit=codex-pocket-'+profile.id+'-server',
+  const args=['--user','--quiet','--collect','--unit=codex-web-remote-'+profile.id+'-server',
     '--property=UMask=0077','--property=WorkingDirectory='+os.homedir(),
     '--setenv=CODEX_HOME='+profile.home,config.codex,'app-server','--listen','unix://'];
   try {await run('/usr/bin/systemd-run',args,{timeout:8000});} catch {}
@@ -185,7 +185,7 @@ class LocalRpc {
       try {this.message(JSON.parse(data.toString()));} catch {}
     });
     try {
-      const hello=await this.call('initialize',{clientInfo:{name:'codex_pocket',title:'Codex Pocket',version:'1.0.0'},capabilities:{experimentalApi:true}});
+      const hello=await this.call('initialize',{clientInfo:{name:'codex_web_remote',title:'Codex Web Remote',version:'1.0.0'},capabilities:{experimentalApi:true}});
       if(path.resolve(hello.codexHome)!==path.resolve(this.profile.home)) fail("The server belongs to a different Codex home.");
       this.send({method:'initialized'});
     } catch(e) {ws.terminate();throw e;}

@@ -1,5 +1,5 @@
 {
-  "name": "codex-pocket",
+  "name": "codex-web-remote",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -7,6 +7,7 @@
     "node": ">=22.19"
   },
   "scripts": {
+    "remote": "node host/cli.js",
     "configure": "node tools/configure.js",
     "deploy": "node tools/deploy.js",
     "install:service": "node tools/install-service.js",
@@ -22,8 +23,9 @@
     "ws": "8.23.2",
     "qrcode-generator": "2.0.4"
   },
-  "description": "Pair a phone or desktop browser with Codex sessions on your own Linux computer.",
+  "description": "Browser-based remote control for your local Codex CLI. Pair a browser with your Linux host to manage sessions across CLI profiles.",
   "bin": {
+    "codex-web-remote": "host/cli.js",
     "codex-pocket": "host/cli.js"
   },
   "devDependencies": {
@@ -31,5 +33,13 @@
     "jsqr": "1.4.0",
     "playwright": "1.57.0",
     "wrangler": "4.173.1"
-  }
+  },
+  "keywords": [
+    "codex",
+    "codex-cli",
+    "remote-control",
+    "web-ui",
+    "self-hosted",
+    "pwa"
+  ]
 }

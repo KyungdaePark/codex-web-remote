@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {setup,secretFile,read,root,state} from '../host/state.js';
 
-if(!process.env.POCKET_HOME||!process.env.POCKET_STATE||!path.basename(root).startsWith('config-')||
+if(!process.env.CODEX_WEB_REMOTE_HOME||!process.env.CODEX_WEB_REMOTE_STATE||!path.basename(root).startsWith('config-')||
    !path.basename(state).startsWith('state-')) throw Error('Run through the local lab.');
 const host=path.dirname(root);
 const home=path.join(host,'demo');

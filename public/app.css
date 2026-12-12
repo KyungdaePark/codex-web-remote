@@ -66,7 +66,7 @@ input,select,textarea{border-radius:10px}
 #sidebar{background:var(--panel);color:var(--side);padding:calc(11px + var(--safe-top)) 0 0;border-right:1px solid var(--stroke)}
 .sidehead,.sidefoot,.bar,.hostline,.dhead,.subhead,.tabs,#toolbar,.search,.dactions,.projectHead,.connection,#workActions,#permissions,.filehead,.filepath,.counts,.messageActions,.codeblock figcaption,#historyHead{display:flex;align-items:center}
 .sidehead{gap:2px;margin:0 11px 20px 18px}
-.wordmark{font-family:system-ui,sans-serif;font-size:21px;letter-spacing:-.047em;font-weight:655;flex:1;white-space:nowrap}
+.wordmark{font-family:system-ui,sans-serif;font-size:clamp(17px,1.28vw,21px);letter-spacing:-.047em;font-weight:655;flex:1;white-space:nowrap}
 .wordmark span{font-weight:420}
 #groupMode,#find,#reloadList{color:var(--muted)}
 #find[aria-expanded=true]{background:var(--selected);color:var(--ink)}
@@ -293,6 +293,7 @@ dialog::backdrop{background:#15171e4a;backdrop-filter:blur(2px)}
   #modelBtn.liveModel:before{display:none}
 }
 @media(max-width:760px){
+  .wordmark{font-size:clamp(18px,5.3vw,21px)}
   :root{--pad:16px}
   .desk{display:block}#sidebar,.work{height:100%;border:0}
   .desk:not(.opened) .work,.desk.opened #sidebar{display:none}

@@ -60,7 +60,7 @@ for(const [engine,w,h] of [[chromium,1240,840],[webkit,375,778]]) {
     await p.locator('.msg.answer').nth(3).waitFor();
     console.log(engine.name(),'command declined');
     await submit('PATCHCHECK');
-    await p.locator('.question pre',{hasText:'Codex Pocket integration check'}).waitFor();
+    await p.locator('.question pre',{hasText:'Codex Web Remote integration check'}).waitFor();
     await p.locator('.question .primary').click();
     await clickModal();
     await p.locator('.msg.answer').nth(4).waitFor();

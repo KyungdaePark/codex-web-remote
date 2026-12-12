@@ -13,7 +13,7 @@ fs.mkdirSync(output,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined});
 const tag='Gallery-'+randomBytes(5).toString('hex');
 const agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Mobile/15E148 Safari/604.1';
-const prompt='How did the scroll fix hold up on mobile?';
+const prompt='Check scrollback across browsers';
 const snapshots=[];
 async function capture(page,name) {
   await page.evaluate(()=>document.fonts.ready);
@@ -34,6 +34,8 @@ async function client(mobile,theme,locale='en-US') {
   page.setDefaultTimeout(12000);
   await page.goto(origin+'/');
   await page.waitForSelector('#entry');
+  assert.equal(await page.title(),'Codex Web Remote');
+  assert.equal(await page.innerText('#copyCmd code'),'codex-web-remote pair');
   if(locale.startsWith('ko')) {
     assert.equal(await page.innerText('#scanCode'),'QR 스캔');
     assert.equal(await page.innerText('#entry h1'),'내 PC에 연결');
@@ -45,11 +47,24 @@ async function client(mobile,theme,locale='en-US') {
   await page.waitForSelector('.row');
   assert.equal(await page.innerText('#host'),'studio');
   if(mobile&&theme==='light'&&!locale.startsWith('ko')) await capture(page,'projects');
-  await page.locator('.row',{hasText:prompt}).first().click();
-  await page.waitForSelector('.codeblock');
+  const target=(!mobile&&theme==='dark')?'Keep scroll position stable':prompt;
+  await page.locator('.row',{hasText:target}).first().click();
+  await page.waitForSelector(!mobile&&theme==='dark'?'.msg.answer':'.codeblock');
   await page.waitForFunction(()=>document.getElementById('effort').textContent==='Persistent');
   await page.evaluate(()=>document.activeElement.blur());
-  if(locale.startsWith('ko')){
+  if(!mobile&&theme==='dark'){
+    await page.fill('#prompt','Prepare a release note for this fix.');
+    await page.click('#send');
+    await page.waitForSelector('.question input');
+    await page.waitForSelector('#toast',{state:'hidden'});
+    await page.evaluate(()=>{
+      document.activeElement.blur();
+      const area=document.getElementById('timeline');area.scrollTop=area.scrollHeight;
+    });
+    await capture(page,'browser-review');
+    await page.click('#interrupt');
+    await page.locator('#dactions button').last().click();
+  } else if(locale.startsWith('ko')){
     assert.equal(await page.innerText('#chats'),'프로젝트');
     assert.equal(await page.innerText('#mode option:checked'),'읽기 전용');
     await page.click('#modelBtn');
@@ -58,7 +73,7 @@ async function client(mobile,theme,locale='en-US') {
     await page.evaluate(()=>document.activeElement.blur());
     await capture(page,'models-ko');
   } else if(!mobile) {
-    await page.fill('#prompt','Check the same flow with a slow connection.');
+    await page.fill('#prompt','Run the same check after reconnecting this browser.');
     await page.evaluate(()=>document.activeElement.blur());
     await capture(page,'desktop');
   } else if(theme==='dark') {
@@ -87,6 +102,7 @@ try {
   await client(true,'dark');
   await client(true,'light','ko-KR');
   await client(true,'light');
+  await client(false,'dark');
   await renderCovers(browser,output);
   console.log('Captured',snapshots.join(', '),'and both covers.');
 } finally {
