@@ -1,0 +1,24 @@
+name = "codex-pocket"
+main = "edge/relay.js"
+compatibility_date = "2026-09-01"
+workers_dev = true
+preview_urls = false
+send_metrics = false
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "auto-trailing-slash"
+not_found_handling = "none"
+
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "RELAY"
+class_name = "PocketRelay"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PocketRelay"]

@@ -1,0 +1,35 @@
+{
+  "name": "codex-pocket",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "configure": "node tools/configure.js",
+    "deploy": "node tools/deploy.js",
+    "install:service": "node tools/install-service.js",
+    "host": "node host/daemon.js",
+    "pocket": "node host/cli.js",
+    "test": "node --test test/*.test.js",
+    "test:browser": "bash tools/lab.sh browser",
+    "test:history": "bash tools/lab.sh history",
+    "screenshots": "bash tools/lab.sh screenshots",
+    "build:qr": "node tools/vendor.js"
+  },
+  "dependencies": {
+    "ws": "8.23.2",
+    "qrcode-generator": "2.0.4"
+  },
+  "description": "Pair a phone or desktop browser with Codex sessions on your own Linux computer.",
+  "bin": {
+    "codex-pocket": "host/cli.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "jsqr": "1.4.0",
+    "playwright": "1.57.0",
+    "wrangler": "4.173.1"
+  }
+}

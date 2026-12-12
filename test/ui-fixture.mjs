@@ -1,0 +1,58 @@
+// For manual development with a separate loopback Wrangler dev instance only.
+import {randomUUID} from 'node:crypto';
+import fs from 'node:fs';
+import {read,configFile,socket} from '../host/state.js';
+import {Codex} from '../host/codex.js';
+import {fixture} from './fixture.mjs';
+import {setTimeout as delay} from 'node:timers/promises';
+const settings=read(configFile);
+if(!process.env.POCKET_HOME||!process.env.POCKET_STATE||!/^http:\/\/127\.0\.0\.1:\d+$/.test(settings.origin)||fs.existsSync(socket))
+  throw Error('A private, idle, loopback-only test configuration is required.');
+const demo=await fixture();
+process.once('uncaughtException',async err=>{console.error(err);await demo.close();process.exit(1);});
+process.once('SIGINT',async()=>{await demo.close();process.exit(0);});
+process.once('SIGTERM',async()=>{await demo.close();process.exit(0);});
+const original=Codex.prototype.request;
+const api=demo.api;
+const run=req=>original.call(api,req);
+async function seed(text,cwd,id) {
+  const r=await run({profile:'main',action:id?'start':'create',id,text,cwd,operation:randomUUID(),
+    choice:id?undefined:{model:'gpt-6.3-astra',effort:'persistent'}});
+  for(let n=0;n<120;n++) {
+    await delay(40);
+    const v=await run({profile:'main',action:'read',id:r.id});
+    if(v.thread.status!=='active' && v.turnStatus==='completed'&&v.items.some(x=>x.type==='user'&&x.text===text)) return r.id;
+  }
+  throw Error('Synthetic message did not complete');
+}
+if(process.env.POCKET_LONG_TEST==='1') {
+  for(const [folder,titles] of [
+    ['atlas-web',['Improve mobile navigation','Compare rendering times','Refine the chart legend']],
+    ['field-notes',['Verify the results table','Document the experiment','Summarize related work']],
+    ['studio-kit',['Check narrow layouts','Fix the portrait preview','Run browser checks']],
+    ['codex-pocket',['Review device pairing','Add a model picker']]
+  ]) {
+    const cwd=demo.dir+'/'+folder;
+    fs.mkdirSync(cwd);
+    for(const text of titles) await seed(text,cwd);
+  }
+  const cwd=demo.dir+'/codex-pocket';
+  if(process.env.POCKET_GALLERY==='1') {
+    await seed('Keep scroll position stable',cwd);
+    await seed('How did the scroll fix hold up on mobile?',cwd);
+  } else {
+    const id=await seed('Keep scroll position stable',cwd);
+    for(let n=1;n<=80;n++) await seed('Entry '+String(n).padStart(3,'0')+' · Scrollback check',cwd,id);
+    await seed('How did the scroll fix hold up on mobile?',cwd,id);
+  }
+} else {
+  for(const text of ['Summarize the results','Check remaining warnings','Run the examples again','Review the latest changes'])
+    await seed(text,demo.cwd);
+}
+// Run only the fixture object; no production profile receives requests.
+Codex.prototype.request=async function(req,access){
+  if(req.action==='read'&&req.cursor&&process.env.POCKET_LONG_TEST==='1') await delay(240);
+  return original.call(api,req,access);
+};
+await import('../host/daemon.js');
+console.log('Fixture ready');

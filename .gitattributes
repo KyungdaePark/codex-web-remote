@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+public/vendor/jsqr.js linguist-vendored
+public/vendor/jsqr.LICENSE.txt linguist-vendored

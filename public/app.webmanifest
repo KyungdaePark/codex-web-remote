@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Codex Pocket",
+  "short_name": "Pocket",
+  "lang":"en",
+  "description": "Continue Codex sessions on your own computer from a paired browser.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fafbf8",
+  "theme_color": "#113e39",
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

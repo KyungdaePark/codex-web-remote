@@ -1,0 +1,85 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {answer,offer,credential,random,encode,decode,pairCode,pairSecret} from '../public/wire.js';
+import {Registry} from '../host/registry.js';
+
+async function link(s=random()) {
+  const a=await credential(s),b=await credential(s);
+  const hello=await offer(a);
+  const reply=await answer(b,hello.hello);
+  return {host:await hello.finish(reply.hello),client:reply.channel};
+}
+test('pairing code encoding, no private key export',async()=>{
+  const code=pairCode();
+  assert.equal(code.length,32);
+  const secret=pairSecret(code);
+  assert.equal(decode(secret).length,20);
+  assert.equal(pairSecret(code.toLowerCase().match(/..../g).join('-')),secret);
+  assert.throws(()=>pairSecret('1234'));
+  const auth=await credential(secret);
+  assert.equal(auth.key.extractable,false);
+  await assert.rejects(crypto.subtle.exportKey('raw',auth.key));
+});
+test('P-256 handshake authenticates both directions and rejects a replay',async()=>{
+  const auth=await credential(random()),other=await credential(random());
+  const h=await offer(auth);
+  await assert.rejects(answer(other,h.hello));
+  const reply=await answer(auth,h.hello);
+  const next=await offer(auth);
+  await assert.rejects(next.finish(reply.hello));
+  const host=await h.finish(reply.hello);
+  await assert.rejects(h.finish(reply.hello));
+  const data={text:'사용자의 지시',seq:1};
+  const frame=await reply.channel.seal(data);
+  assert.ok(!frame.includes(data.text));
+  assert.deepEqual(await host.open(frame),data);
+  await assert.rejects(host.open(frame));
+});
+test('integrity, direction, session separation, sequence number validation',async()=>{
+  const auth=random(), one=await link(auth), two=await link(auth);
+  const v={text:'하나 둘'.repeat(15000)};
+  const packet=await one.client.seal(v);
+  assert.deepEqual(await one.host.open(packet),v);
+  await assert.rejects(one.client.open(packet));
+  await assert.rejects(two.host.open(packet));
+  const altered=decode(await two.host.seal({status:'ok'}));
+  altered[altered.length-1]^=1;
+  await assert.rejects(two.client.open(encode(altered)));
+  const three=await link();
+  await three.host.seal('omitted');
+  await assert.rejects(three.client.open(await three.host.seal('out-of-order')));
+});
+test('single redemption under contention, expiry, file protection, persistence and revocation',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'pocket-test-reg-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const db=path.join(root,'devices.json');
+  const store=new Registry(db);
+  await store.load();
+  const r=await store.invite(true);
+  const {gate}=await credential(pairSecret(r.code));
+  assert.equal(store.get(gate).access,'view');
+  assert.ok(!fs.readFileSync(db,'utf8').includes(r.code));
+  const outcomes=await Promise.allSettled([store.redeem(gate,random(),'phone'),store.redeem(gate,random(),'copy')]);
+  assert.equal(outcomes.filter(r=>r.status==='fulfilled').length,1);
+  assert.equal(store.get(gate),null);
+  assert.equal(store.devices().length,1);
+  assert.equal(fs.statSync(db).mode&0o777,0o600);
+  const soon=await store.invite();
+  const ticket=await credential(pairSecret(soon.code));
+  store.get(ticket.gate).until=Date.now()-1;
+  await assert.rejects(store.redeem(ticket.gate,random(),'too late'));
+  store.prune();
+  await store.invite();
+  const next=new Registry(db);
+  await next.load();
+  assert.equal(next.routes.length,1);
+  assert.equal(next.devices()[0].access,'view');
+  assert.equal(next.revoke(next.devices()[0].id),1);
+  assert.equal(next.routes.length,0);
+  const again=new Registry(db);
+  await again.load();
+  assert.equal(again.routes.length,0);
+});

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f8fa">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pocket">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Codex Pocket</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="manifest" href="/app.webmanifest">
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div id="toast" hidden role="status"></div>
+  <main id="welcome" class="welcome">
+    <section class="pairCard">
+      <div class="brand"><img src="/icon.svg" alt="" width="36" height="36"><b>Codex <span>Pocket</span></b></div>
+      <div id="checking"><p class="muted" id="checkText">Checking this device…</p>
+        <div id="reconnect" hidden><button id="retry" class="primary">Reconnect</button><button class="quiet" id="repair">Pair again</button></div>
+      </div>
+      <div id="entry" hidden>
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 356 126" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <g stroke="#255c50" stroke-width="2.5">
+              <rect x="48" y="22" width="112" height="73" rx="8" fill="#fff"/>
+              <path d="M38 95h132l-5 5q-2 2-7 2H50q-5 0-7-2Z" fill="#dcf0de"/>
+              <rect x="57" y="31" width="94" height="55" rx="3" fill="#174a41" stroke="none"/>
+              <path d="m70 48 7 6-7 6m15 0h13" stroke="#d0f8ac"/>
+              <path d="M70 72h33m6 0h15" stroke="#88afa2"/>
+              <path d="M169 61h72" stroke="#76a798" stroke-dasharray="2 6"/>
+              <circle cx="205" cy="61" r="17" fill="#c9f090" stroke="none"/>
+              <rect x="199" y="60" width="12" height="9" rx="2" stroke-width="2"/>
+              <path d="M201 60v-4a4 4 0 0 1 8 0v4" stroke-width="2"/>
+              <rect x="250" y="15" width="53" height="93" rx="10" fill="white"/>
+              <path d="M270 23h13m-12 77h11" stroke-width="2"/>
+              <rect x="257" y="34" width="32" height="17" rx="5" fill="#d2efc1" stroke="none"/>
+              <path d="M263 42h17" stroke-width="2"/>
+              <rect x="264" y="57" width="32" height="26" rx="5" fill="#1b5d4c" stroke="none"/>
+              <path d="M270 66h20m-20 7h11" stroke="white" stroke-width="2"/>
+            </g>
+          </svg>
+        </div>
+        <h1>Connect to your computer</h1>
+        <p class="muted hint">Run this on your computer. Then scan the QR here or paste the pairing code.</p>
+        <button type="button" id="copyCmd" class="copycmd" title="Copy command"><code>codex-pocket pair</code><span data-icon="copy"></span></button>
+        <div class="scanActions">
+          <button id="scanCode" type="button" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M3 12h18M8 7v2m4-2v2m4-2v2M8 15v2m4-2v2m4-2v2"/></svg>
+            Scan QR
+          </button>
+          <button id="scanPhoto" type="button" class="secondary">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m4 17 5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="9" r="1.25"/></svg>
+            Use photo
+          </button>
+          <input id="qrPhoto" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,image/avif,image/gif" hidden>
+        </div>
+        <p id="scanResult" role="status" aria-live="polite" hidden></p>
+        <form id="pairForm">
+          <label for="code">Pairing code <small>Valid for 10 min</small></label>
+          <input id="code" type="password" placeholder="32-character code" autocomplete="off" autocapitalize="characters" spellcheck="false" required maxlength="220">
+          <label for="device">Device name</label>
+          <input id="device" autocomplete="off" spellcheck="false" required maxlength="40">
+          <p id="pairError" class="error" hidden role="alert"></p>
+          <button class="primary full" id="pairBtn" type="submit">Pair this browser <span data-icon="arrow"></span></button>
+        </form>
+        <p class="secure"><span data-icon="shield"></span>Private access for paired browsers only</p>
+      </div>
+      <noscript>JavaScript is required for pairing.</noscript>
+    </section>
+  </main>
+  <div id="desk" class="desk" hidden>
+    <aside id="sidebar" aria-label="Projects and chats">
+      <header class="sidehead">
+        <div class="wordmark">Codex <span>Pocket</span></div>
+        <button class="iconbtn" id="groupMode" aria-pressed="true" aria-label="Sort by recent" title="Sort by recent" data-icon="filter"></button>
+        <button class="iconbtn" id="find" aria-label="Search chats" title="Search chats (⌘/Ctrl + K)" data-icon="search" aria-expanded="false"></button>
+      </header>
+      <label id="searchBox" class="search" hidden><span data-icon="search"></span><input type="search" id="search" placeholder="Search by title" aria-label="Search by title" autocomplete="off" maxlength="120"></label>
+      <button id="new" class="navAction"><span data-icon="compose"></span>New chat</button>
+      <div class="hostline">
+        <span class="remote" data-icon="monitor"></span><span id="host"></span><span class="dot"></span>
+        <span class="pick"><select id="profile" aria-label="CLI profile"></select><span data-icon="chevron"></span></span>
+      </div>
+      <div class="tabs">
+        <button id="chats" aria-pressed="true">Projects</button>
+        <button id="execs" aria-pressed="false">Runs</button>
+        <button id="reloadList" class="iconbtn" data-icon="refresh" title="Refresh list" aria-label="Refresh list"></button>
+      </div>
+      <nav id="rows" aria-label="Chat list"></nav>
+      <footer class="sidefoot">
+        <button id="settings" aria-label="Connection settings" title="Connection settings">
+          <span id="avatar" aria-hidden="true"></span>
+          <span class="identity"><span id="account"></span><span class="connection"><span class="linkstatus">Connected</span><span id="role"></span></span></span>
+          <span data-icon="settings"></span>
+        </button>
+        <span id="lastRefresh" hidden></span>
+      </footer>
+    </aside>
+    <main class="work">
+      <div id="blank" class="blank">
+        <div class="blankmark" data-icon="message"></div>
+        <h2>Pick up where you left off</h2>
+        <p class="muted">Choose a conversation in the sidebar.</p>
+        <button class="secondary" id="newAlt"><span data-icon="compose"></span>New chat</button>
+      </div>
+      <section id="detail" hidden>
+        <header class="bar">
+          <button id="back" class="iconbtn" data-icon="back" aria-label="Back to chats"></button>
+          <button id="fold" class="iconbtn" data-icon="panel" aria-label="Hide sidebar" title="Hide sidebar" aria-expanded="true"></button>
+          <span data-icon="globe" id="globe"></span>
+          <button id="titleMenu" title="Chat details" aria-label="Chat details"><span id="title">New chat</span><span data-icon="chevron"></span></button>
+          <div class="subhead"><span id="dot" class="dot"></span><span id="context"></span></div>
+          <div class="spacer"></div>
+          <button id="statusBtn" class="iconbtn" data-icon="pulse" title="Status (/status)" aria-label="Status"></button>
+          <button id="reload" class="iconbtn" data-icon="refresh" title="Refresh conversation" aria-label="Refresh"></button>
+          <button id="more" class="iconbtn" data-icon="more" aria-label="Details" title="Details"></button>
+        </header>
+        <p id="offline" hidden role="alert">Connection lost. Reconnecting…</p>
+        <div id="startView" class="startView" hidden>
+          <div class="startInner">
+            <div class="blankmark" data-icon="folder"></div>
+            <h2>Where would you like to start?</h2>
+            <p id="newAccount" class="muted"></p>
+            <label for="cwd">Project folder on the host</label>
+            <input id="cwd" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="1024" placeholder="/path/to/project">
+            <div id="recent" class="recent"></div>
+          </div>
+        </div>
+        <section id="timeline" aria-label="Conversation" tabindex="0">
+          <div class="threadinner">
+            <div id="historyHead">
+              <span id="historyStatus" role="status"></span>
+              <button type="button" class="retry" id="historyRetry" hidden>Retry</button>
+            </div>
+            <div id="messages"></div>
+            <div id="questions"></div>
+            <div id="queue"></div>
+            <p class="muted" id="turnStatus" role="status"></p>
+          </div>
+        </section>
+        <div class="compose">
+          <button id="bottom" class="iconbtn" data-icon="down" aria-label="Jump to latest" title="Jump to latest" hidden></button>
+          <div class="composebox" id="composebox">
+            <div class="inputrow">
+              <textarea id="prompt" rows="1" maxlength="10000" placeholder="Ask for a follow-up" aria-label="Message" autocomplete="off" spellcheck="false"></textarea>
+            </div>
+            <div id="toolbar">
+              <div id="workActions">
+                <button id="tools" class="iconbtn" title="Chat tools" aria-label="Chat tools" data-icon="plus"></button>
+                <div id="permissions">
+                  <select id="mode" aria-label="Permissions">
+                    <option value="read">Read only</option>
+                    <option value="workspace">Edit project</option>
+                  </select>
+                  <select id="how" aria-label="Delivery mode" hidden>
+                    <option value="steer">Steer</option>
+                    <option value="queue">Queue next</option>
+                  </select>
+                  <span data-icon="chevron"></span>
+                </div>
+                <button id="interrupt" class="iconbtn danger" hidden title="Stop task" aria-label="Stop task"><span data-icon="stop"></span></button>
+              </div>
+              <div class="spacer"></div>
+              <button id="modelBtn" type="button" aria-haspopup="dialog" title="Model & effort">
+                <span id="modelSource" hidden></span><span id="modelName">Checking model…</span><span id="effort"></span><span data-icon="chevron"></span>
+              </button>
+              <button id="send" class="send" data-icon="up" aria-label="Send" title="Send (Ctrl or ⌘ + Enter)" disabled></button>
+            </div>
+          </div>
+          <div class="note" id="note"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="cameraSheet" aria-labelledby="cameraTitle" aria-describedby="scanHint">
+    <div class="dhead"><h2 id="cameraTitle">Scan pairing QR</h2><button class="iconbtn" type="button" id="cameraClose" data-icon="x" aria-label="Close camera"></button></div>
+    <div class="preview">
+      <video id="qrVideo" muted autoplay playsinline webkit-playsinline disablepictureinpicture></video>
+      <div class="scanGuide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <p id="scanHint" role="status"></p>
+    <p class="scanPrivacy">Camera frames stay on this device.</p>
+  </dialog>
+  <dialog id="dialog" aria-labelledby="dtitle">
+    <div class="dhead"><h2 id="dtitle"></h2><button id="x" class="iconbtn" data-icon="x" aria-label="Close"></button></div>
+    <div id="dbody"></div><div class="dactions" id="dactions"></div>
+  </dialog>
+  <dialog id="picker" aria-labelledby="pickerTitle">
+    <div class="dhead"><h2 id="pickerTitle">Model & effort</h2><button class="iconbtn" id="pickerX" aria-label="Close" data-icon="x"></button></div>
+    <div id="pickerInfo"></div>
+    <div id="choiceFields">
+      <label for="chooseModel">Model</label>
+      <select id="chooseModel"></select>
+      <div id="effortTitle">Reasoning effort</div>
+      <div id="effortChoices" role="group" aria-labelledby="effortTitle"></div>
+      <p id="effortHint"></p>
+    </div>
+    <div class="dactions">
+      <button id="choiceReset" class="quiet">Reset</button>
+      <button id="choiceApply" class="primary">Use for next message</button>
+    </div>
+  </dialog>
+</body>
+</html>
