@@ -33,6 +33,16 @@ Specify `--root` more than once for multiple parent directories. Each must alrea
 
 Rerunning configure preserves the host key and Worker identity. Passing profiles or roots replaces the corresponding list, so include every entry you want to keep. Restart the connector after changing settings.
 
+## Find a chat after switching accounts
+
+1. Choose the CLI profile that contains the original chat. The active sign-in for that profile appears in the sidebar and in `/status`.
+2. The default **Current account** filter follows the app server’s current-login list. On a control device, select **All local chats** below the profile to include other logins in that same `CODEX_HOME`. The selection survives a reload of the tab and is kept separately for each profile. Only the filter value is saved in session storage, never the email or messages.
+3. Use **Projects** or **Recent chats** for interactive conversations. Use **Runs** for `codex exec` history. Title search and older pages use the selected filter. Archived records, other profile directories and cloud history are outside this list.
+4. **Other account** marks records returned only by the broader local query. The address identifies the active CLI login. The original author’s email is not displayed. Check it before confirming an action. Continuing may send existing chat context to the model under the current login. Filtering does not switch credentials, move chats or restore an interrupted task.
+5. Return to **Current account** to narrow the list. View-only browsers always keep this scope and a masked email. If the PC changes accounts while the browser is open, refresh the list and verify the new login before typing again. Unsaved drafts from the previous login are cleared.
+
+[All local chats on mobile](screenshots/local-chats.png) · [Korean account check](screenshots/login-check-ko.png)
+
 ## Deploy a private installation
 
 ```bash
@@ -106,7 +116,7 @@ Use a fresh invitation for every browser. A regular browser and an installed web
 | Installed app asks to register again | Open the app first, issue a fresh code, then use its built-in scanner. Clearing site data also removes the key. |
 | No camera preview | Check HTTPS and camera permission for the installed app. Close other camera users. Use **Use photo** or paste a code if needed. |
 | Code rejected | Confirm the exact deployment URL. Codes expire in 10 minutes, after use or on connector restart. |
-| No chats in a profile | Check `CODEX_HOME=/path/to/home codex login status`, then try **Runs**. The client filters by the current login. |
+| No chats in a profile | Check `CODEX_HOME=/path/to/home codex login status`, then try **Runs**. On a control device, try [All local chats](#find-a-chat-after-switching-accounts) if the login has changed. |
 | A chat has another writer | Finish work in its original CLI process. The web client will not force a takeover. |
 | Pairing page opens but the host is unavailable | Check host power, network and `codex-web-remote status`. Inspect `journalctl --user -u codex-web-remote.service -n 30 --no-pager` locally. |
 | CLI updated, model list unchanged | Compare `codex --version` with the selected home's `codex app-server daemon version`. Avoid restarting a server with active tasks. |

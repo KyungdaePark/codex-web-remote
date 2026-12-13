@@ -402,3 +402,26 @@ html[lang=en] .msg{line-height:1.66}
 html[lang=en] .secure{line-height:1.4}
 html[lang=en] #choiceApply{font-size:13px}
 html[lang=en] .pick select{min-width:68px}
+
+/* The scope lives below the profile switcher. The two controls are independent. */
+.historyScope{margin:1px 12px 10px}
+.scopeChoices{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--shade);padding:3px;border-radius:12px}
+.scopeChoices button{border:1px solid transparent;border-radius:9px;min-height:33px;padding:4px 3px;font-size:13px;font-weight:490;color:var(--muted);white-space:nowrap;letter-spacing:-.01em}
+.scopeChoices button[aria-pressed=true]{color:var(--ink);background:var(--bg);border-color:var(--stroke);box-shadow:0 1px 3px #1419210d;font-weight:600}
+#scopeLocal[aria-pressed=true]{color:var(--accent)}
+.scopeChoices button:not([aria-pressed=true]):hover{background:var(--border);color:var(--ink)}
+#scopeHint{margin:6px 3px 0;line-height:1.45;font-size:12px;color:var(--muted);word-break:keep-all}
+.scopeBadge{display:inline-flex;flex-shrink:0;border-radius:6px;background:var(--mint);color:var(--accent);padding:2px 6px;font-size:11px;font-weight:550;line-height:1.45;white-space:nowrap}
+.row.crossAccount{column-gap:6px}
+.row.crossAccount time{display:none}
+.row.flat.crossAccount{grid-template-columns:minmax(0,1fr) max-content max-content}
+.accountNotice{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;padding:7px 14px;line-height:1.45;font-size:12px;background:var(--panel);color:var(--muted);border-bottom:1px solid var(--stroke)}
+#accountEmail{font-weight:570;color:var(--ink);overflow-wrap:anywhere}
+#account{white-space:normal;overflow-wrap:anywhere;line-height:1.45;text-overflow:clip}
+#profile:disabled{opacity:.7}
+@media(max-width:760px){
+ .scopeChoices button{font-size:14px;min-height:37px}
+ .historyScope{margin:2px 13px 10px}
+ #account{font-size:13px}
+ .accountNotice{padding:6px 9px;font-size:12px}
+}

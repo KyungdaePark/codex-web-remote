@@ -30,7 +30,7 @@ The browser tests also need Bash, curl and setsid. The lab binds Wrangler on `12
 | Command | Checks |
 | --- | --- |
 | `npm test` | Key agreement, message integrity and replay rejection, invitation races, expiry, revocation, configuration, older history, supported model choices, queue and approval handling |
-| `npm run test:browser` | Registration, photo decoding, simulated camera frames, denied permissions, cancellation, reconnect, profile navigation, follow-ups and one-time file approval |
+| `npm run test:browser` | Registration, photo decoding, simulated camera frames, denied permissions, cancellation, reconnect, per-profile history scope, masked view-only access, cross-login confirmation, follow-ups and one-time file approval |
 | `npm run test:history` | Long conversation with 82 user messages, delayed paging, reading position, no duplicates, desktop and mobile layout, model and effort selection, `/status` |
 | `npm run deploy -- --dry-run` | Local Wrangler build after host configuration |
 | `npm run build:qr` | Rebuild the same-origin QR decoder from the locked jsQR distribution |
@@ -39,7 +39,7 @@ The browser lab uses simulated video and mobile-size WebKit. For a physical iPho
 
 ### Optional checks against an existing deployment
 
-These commands connect to the configured host, register temporary view-only browsers, and remove those test registrations afterwards. Run them only on a host you control. They may read real thread metadata and visible messages. They do not take production screenshots. The final command expects `CODEX_THREAD_ID` to refer to a long, visible conversation in the main profile.
+These commands connect to the configured host, register temporary view-only browsers, and remove those test registrations afterwards. Run them only on a host you control. They may read real thread metadata and visible messages. They do not take production screenshots. The final command expects `CODEX_THREAD_ID` to refer to a long conversation visible to the current account in the main profile.
 
 ```bash
 node test/scan.mjs --live-view

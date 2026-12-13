@@ -23,6 +23,7 @@ If you use [Claude Code Remote Control](https://code.claude.com/docs/en/remote-c
 | Use case | How it works |
 | --- | --- |
 | **Keep multiple logins** | Choose among explicitly configured `CODEX_HOME` directories. Each uses its own CLI login and visible history. |
+| **Find work after changing logins** | On a control device, switch from **Current account** to **All local chats** to see [other logins in this profile](docs/setup.md#find-a-chat-after-switching-accounts). Check the full CLI email before continuing. |
 | **Find a conversation** | Group by project or sort by recency. Press **⌘/Ctrl + K** to search titles. Open **Runs** for `codex exec` history. |
 | **Read long threads** | Scroll toward the top. The browser loads earlier messages and keeps your place. Use the down arrow to jump to the latest reply. |
 | **Steer a running task** | Send input now, queue a follow-up, remove a queued message, or interrupt the active turn. |
@@ -33,7 +34,7 @@ If you use [Claude Code Remote Control](https://code.claude.com/docs/en/remote-c
 
 ## Screenshots
 
-[Desktop browser](docs/screenshots/desktop.png) · [Answer a request in a desktop tab](docs/screenshots/browser-review.png) · [Project list](docs/screenshots/projects.png) · [Answer on a phone](docs/screenshots/question.png) · [한국어 화면](docs/screenshots/models-ko.png)
+[Desktop browser](docs/screenshots/desktop.png) · [Answer a request in a desktop tab](docs/screenshots/browser-review.png) · [Project list](docs/screenshots/projects.png) · [All local chats](docs/screenshots/local-chats.png) · [Answer on a phone](docs/screenshots/question.png) · [한국어 화면](docs/screenshots/models-ko.png)
 
 | Pair a browser | Continue a session | Choose model and effort |
 |:---:|:---:|:---:|
@@ -85,7 +86,7 @@ The commands above give you a view-only session. To steer or approve work, run `
 [Multiple profiles](docs/setup.md#multiple-profiles) · [Foreground mode](docs/setup.md#foreground-mode) · [Pairing from an installed web app](docs/setup.md#pair-a-browser) · [Upgrading an existing installation](docs/setup.md#upgrading-an-existing-installation)
 
 > [!IMPORTANT]
-> A control device can act through your local Codex logins. New web turns start read-only by default. Steering a running task or starting a queued message uses the existing session's permissions, which can include full access. Review the [trust boundaries](SECURITY.md) before pairing a device.
+> A control device can see the signed-in email and non-archived local history across logins in each configured profile. A view-only device sees a masked address and only the current account’s list. New web turns start read-only by default. Steering a running task or starting a queued message uses the existing session's permissions, which can include full access. Review the [trust boundaries](SECURITY.md) before pairing a device.
 
 ## How it connects
 

@@ -95,9 +95,9 @@ export async function fixture() {
   const make=()=>{
     const api=new Codex(config);
     const rpc=api.clients.get('main');
-    rpc.account=async()=>'alex@example.test';
+    rpc.testLogin={account:{type:'chatgpt',email:'alex@example.test'},userId:'fixture-login'};
     const call=rpc.call.bind(rpc);
-    rpc.call=(method,params)=>call(method,params).catch(e=>{
+    rpc.call=(method,params)=>method==='account/read'?Promise.resolve(rpc.testLogin):call(method,params).catch(e=>{
       if(process.env.TEST_DEBUG) console.log('RPC error',method,e.message);
       throw e;
     });

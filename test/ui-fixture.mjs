@@ -1,6 +1,7 @@
 // For manual development with a separate loopback Wrangler dev instance only.
 import {randomUUID} from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 import {read,configFile,socket} from '../host/state.js';
 import {Codex} from '../host/codex.js';
 import {fixture} from './fixture.mjs';
@@ -48,6 +49,20 @@ if(process.env.POCKET_LONG_TEST==='1') {
 } else {
   for(const text of ['Summarize the results','Check remaining warnings','Run the examples again','Review the latest changes'])
     await seed(text,demo.cwd);
+}
+// Only the isolated harness simulates a historical login. Real profile files are never read.
+if(process.env.TEST_LOGIN_SCOPE==='1') {
+  const past=await seed('Previous login project',demo.cwd);
+  const rpc=api.clients.get('main');
+  const originalRpc=rpc.call.bind(rpc);
+  const changeMarker=path.join(path.dirname(configFile),'switch-test-login');
+  rpc.call=async(method,params)=>{
+    if(method==='account/read' && fs.existsSync(changeMarker))
+      return {account:{type:'chatgpt',email:'next@example.test'},userId:'new-fixture-login'};
+    const reply=await originalRpc(method,params);
+    if(method==='thread/list'&&params.currentAccountOnly) return {...reply,data:reply.data.filter(t=>t.id!==past)};
+    return reply;
+  };
 }
 // Run only the fixture object; no production profile receives requests.
 Codex.prototype.request=async function(req,access){

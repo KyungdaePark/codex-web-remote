@@ -107,7 +107,7 @@ function channel(cred,ticket) {
         if(!req) return;
         inflight.delete(msg.id);
         clearTimeout(req.timer);
-        if(msg.error) req.reject(Error(L(String(msg.error))));
+        if(msg.error) req.reject(Object.assign(Error(L(String(msg.error))),{accountChanged:msg.accountChanged===true}));
         else req.resolve(msg.result);
       }).catch(failed);
     };

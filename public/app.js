@@ -19,6 +19,7 @@ let link=null,saved=null,tries=0,connectID=0,stop=false,delayTimer,info,profile=
 let kind='',query='',threads=[],more=null,account='',selected=null,view=null,version=0,listID=0;
 let sending=false,busyRead=false,doingList=false,questionSig='',bodySig='';
 let toastTimer,lastRead=0,lastList=0,filtersTimer,grouped=true;
+let scope='current',accountRef;
 const collapsed=new Set(),expanded=new Set();
 const drafts=new Map();
 const newId=()=>crypto.randomUUID();
@@ -26,7 +27,7 @@ const active=()=>view?.thread.status==='active';
 const mobile=()=>window.matchMedia('(max-width:760px)').matches;
 const transcript=new History({
   allow:()=>!!link&&!busyRead&&!!view&&!document.hidden,
-  fetchPage:cursor=>link.call('read',{profile,threadId:selected,cursor})
+  fetchPage:cursor=>scoped('read',{threadId:selected,cursor})
 });
 const model=modelPicker({
   context:()=>({fresh:selected==='new',active:active(),writing:sending,
@@ -34,9 +35,60 @@ const model=modelPicker({
     thread:view?.thread||threads.find(t=>t.id===selected)}),
   request:()=>{
     if(!link) return Promise.reject(Error(L("Waiting for your computer.")));
-    return link.call('models',{profile,...(selected==='new'?{cwd:$('cwd').value.trim()}:{threadId:selected})});
+    return scoped('models',selected==='new'?{cwd:$('cwd').value.trim()}:{threadId:selected});
   },notice:toast
 });
+function preferenceKey() {return 'codex.history.'+saved?.id+'.'+profile;}
+function rememberedScope() {
+  if(!canWrite||!info?.localHistory) return 'current';
+  try {return sessionStorage.getItem(preferenceKey())==='local'?'local':'current';}
+  catch {return 'current';}
+}
+function renderScope() {
+  show('scopeSwitch',canWrite&&!!info?.localHistory);
+  $('scopeCurrent').setAttribute('aria-pressed',String(scope==='current'));
+  $('scopeLocal').setAttribute('aria-pressed',String(scope==='local'));
+  show('scopeHint',scope==='local');
+  $('profile').disabled=$('scopeCurrent').disabled=$('scopeLocal').disabled=sending;
+}
+function changeScope(next) {
+  if(sending||!canWrite||!info?.localHistory||scope===next) return;
+  remember();
+  scope=next;
+  try {sessionStorage.setItem(preferenceKey(),next);} catch {}
+  // Do not carry another scope's messages, pagination cursors or collapsed groups into this view.
+  resetView(false);threads=[];more=null;listID++;clearTimeout(filtersTimer);
+  query=$('search').value.trim();
+  renderScope();loadList();
+}
+$('scopeCurrent').onclick=()=>changeScope('current');
+$('scopeLocal').onclick=()=>changeScope('local');
+function loginChanged() {
+  if($('dialog').open) $('dialog').close();
+  $('dbody').replaceChildren();$('dactions').replaceChildren();
+  resetView(false);drafts.clear();collapsed.clear();expanded.clear();
+  accountRef=undefined;account='';threads=[];more=null;listID++;lastList=Date.now();
+  $('recent').replaceChildren();$('cwd').value='';
+  set('account','');set('avatar','');set('newAccount','');set('title','');set('context','');
+  $('rows').replaceChildren();
+  toast(L("The CLI login changed. The list has been refreshed."));
+  resetFilter('');
+}
+async function scoped(action,params) {
+  const ref=accountRef,device=link,session=connectID,selectedProfile=profile,selectedScope=scope;
+  if(!device) throw Error(L("Waiting for your computer."));
+  try {
+    return await device.call(action,{...params,profile,scope,accountRef:ref});
+  } catch(error) {
+    if(error.accountChanged && session===connectID && link===device && selectedProfile===profile &&
+       selectedScope===scope && ref===accountRef && ref!==undefined) loginChanged();
+    throw error;
+  }
+}
+function activeAccountNote() {
+  return [L("This chat was saved under another login."),L("Active CLI login")+' · '+account,
+    L("The CLI login will stay the same. Continuing may send earlier messages to the model using this login.")];
+}
 function toast(s,ms=4200) {
   set('toast',s);
   show('toast');clearTimeout(toastTimer);
@@ -102,6 +154,7 @@ async function lost(code) {
     connectID++;
     clearTimeout(delayTimer);
     if($('dialog').open) $('dialog').close();
+    listID++;accountRef=undefined;scope='current';canWrite=false;
     resetView(false);
     drafts.clear();collapsed.clear();expanded.clear();threads=[];account='';saved=null;info=null;
     $('rows').replaceChildren();
@@ -139,6 +192,8 @@ async function openLink() {
     if(!info.profiles.some(p=>p.id===profile)) profile=info.profiles[0]?.id;
     $('profile').replaceChildren(...info.profiles.map(p=>new Option(p.title,p.id)));
     $('profile').value=profile;
+    scope=rememberedScope();
+    renderScope();
     set('host',info.host);
     set('role',canWrite?L("Control"):L("View only"));
     show('welcome',false);show('desk');show('new',canWrite);show('newAlt',canWrite);
@@ -171,6 +226,7 @@ function settings(full=false) {
     saved.name+'  ·  '+(canWrite?L("Control"):L("View only"))+L("\nExpires  ")+stamp(saved.until)+L("\nDevice ID  ")+saved.id];
   const actions=[];
   if(full && view) {
+    if(view.thread.outsideAccount) parts.unshift(L("This chat is outside the current account’s list."));
     parts.unshift(view.thread.title+'\n'+view.thread.cwd+'\n'+pairTitle(view.thread));
     if(canWrite&&active()&&!view.attached) actions.push([L("Join approvals"),()=>write('join'),'primary']);
   }
@@ -229,12 +285,13 @@ async function showStatus() {
   const id=selected==='new'?undefined:selected;
   modal(L("Status"),[info.host+'  ·  '+label()+'  ·  '+account,L("Checking settings…")],[[L("Close"),null,'secondary']]);
   try {
-    const data=await link.call('status',{profile,threadId:id});
+    const data=await scoped('status',{threadId:id});
     if(v!==version||!$('dialog').open||$('dtitle').textContent!==L("Status")) return;
     const t=data.thread;
     const state=!t?L("New chat defaults"):t.status==='active'?(t.flags?.length?L("Waiting for input"):L("Running")):t.status==='notLoaded'?L("Last saved settings"):L("Chat settings");
     const lines=[info.host+'  ·  '+label()+'  ·  '+data.account,state+'\n'+pairTitle(t||model.effective()),
       t?.cwd||$('cwd').value,canWrite?L("Access · Control"):L("Access · View only")];
+    if(t?.outsideAccount) lines.unshift(L("This chat is outside the current account’s list."));
     if(t && model.selected()) lines.push(L("Next message · ")+pairTitle(model.selected()));
     if(data.usage?.length) lines.push(data.usage.map(quota).join('\n'));
     modal(L("Status"),lines,[[L("Close"),null,'secondary']]);
@@ -256,6 +313,12 @@ function rowFor(t,flat=false) {
   row.title=[t.title,t.cwd,pairTitle(t)].join('\n');
   const title=el('span','name',t.title);
   row.append(title);
+  if(t.outsideAccount) {
+    row.classList.add('crossAccount');
+    const badge=el('span','scopeBadge',L("Other account"));
+    badge.title=L("This chat is outside the current account’s list.");
+    row.append(badge);
+  }
   if(live) {
     const flag=el('span',t.flags.length?'waiting':'running',t.flags.length?L("Review"):'');
     flag.setAttribute('aria-label',t.flags.length?L("Waiting for approval or input"):L("Running"));
@@ -265,7 +328,7 @@ function rowFor(t,flat=false) {
   return row;
 }
 function project(cwd,rows) {
-  const id=profile+'/'+kind+'/'+cwd;
+  const id=profile+'/'+scope+'/'+kind+'/'+cwd;
   const open=!collapsed.has(id);
   const group=el('section','project');
   const heading=el('div','projectHead');
@@ -301,7 +364,9 @@ function renderRows(reset=false) {
   const parent=$('rows');
   const prev=reset?0:parent.scrollTop;
   const frag=document.createDocumentFragment();
-  if(!threads.length) frag.append(el('p','muted emptyRows',query?L("No matching chats."):kind==='exec'?L("No runs for this account."):L("No chats for this account.")));
+  if(!threads.length && scope==='local'&&!query) {
+    frag.append(el('p','muted emptyRows',kind==='exec'?L("No local runs in this profile."):L("No local chats in this profile.")));
+  } else if(!threads.length) frag.append(el('p','muted emptyRows',query?L("No matching chats."):kind==='exec'?L("No runs for this account."):L("No chats for this account.")));
   if(grouped&&!query) {
     const groups=new Map();
     for(const t of threads) {
@@ -331,8 +396,10 @@ async function loadList({append=false,quiet=false}={}) {
   }
   $('reloadList').disabled=true;
   try {
-    const r=await link.call('list',{profile,q:query,kind,cursor:append?more:null});
+    const r=await scoped('list',{q:query,kind,cursor:append?more:null});
     if(n!==listID) return;
+    if(r.scope!==undefined&&r.scope!==scope) return;
+    accountRef=r.accountRef;
     account=r.account;kind=r.kind;
     set('avatar',(account.slice(0,2)||'CP').toUpperCase());
     set('account',account+'  ·  '+info.profiles.find(p=>p.id===profile).folder);
@@ -347,7 +414,7 @@ async function loadList({append=false,quiet=false}={}) {
     } else {threads=loaded;more=r.cursor;}
     doingList=false;
     renderTabs();renderRows(!quiet&&!append);updateHeader();
-    lastList=Date.now();
+    lastList=Date.now();updateSend();
     set('lastRefresh',new Date().toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'}));
   } catch(e) {
     if(n!==listID) return;
@@ -365,7 +432,8 @@ function resetFilter(next) {
 $('profile').onchange=()=>{
   remember();
   profile=$('profile').value;
-  account='';resetView(false);resetFilter('');
+  account='';accountRef=undefined;scope=rememberedScope();
+  resetView(false);renderScope();resetFilter('');
 };
 $('chats').onclick=()=>resetFilter('chat');
 $('execs').onclick=()=>resetFilter('exec');
@@ -377,7 +445,7 @@ $('search').oninput=()=>{
     loadList();
   },280);
 };
-function key() {return profile+'/'+selected;}
+function key() {return profile+'/'+scope+'/'+selected;}
 function remember() {
   if(!selected) return;
   if($('prompt').value) drafts.set(key(),$('prompt').value);
@@ -388,6 +456,7 @@ function resetView(keep=true) {
   version++;selected=null;view=null;busyRead=false;transcript.reset();model.reset();
   questionSig='';bodySig='';
   $('desk').classList.remove('opened');
+  show('accountNotice',false);set('accountEmail','');
   show('blank');show('detail',false);show('bottom',false);
   for(const id of ['messages','questions','queue','turnStatus','note']) $(id).replaceChildren();
   $('mode').value='read';$('how').value='steer';$('prompt').value='';
@@ -429,13 +498,16 @@ function updateHeader() {
   set('title',selected==='new'?L("New chat"):t?.title||L("Chat"));
   set('context',[t?.cwd?shortPath(t.cwd):info.host,label(),active()?L("In progress"):null].filter(Boolean).join(' · '));
   $('dot').classList.toggle('inactive',!active());
+  show('accountNotice',!!t?.outsideAccount);
+  set('accountEmail',t?.outsideAccount?account:'');
   document.title=(active()?'● ':'')+label()+' · Codex Web Remote';
 }
 
 function updateSend() {
+  renderScope();
   const edit=canWrite && (selected==='new'||!!view?.thread.canWrite);
   const run=active();
-  const locked=!link||!edit||sending||(run&&!view.turn);
+  const locked=!link||!edit||sending||(!accountRef&&info?.localHistory)||(run&&!view.turn);
   show('composebox',!!selected);
   show('workActions',edit);show('send',edit);
   $('composebox').classList.toggle('displayOnly',!edit);
@@ -547,11 +619,11 @@ async function refresh() {
   const v=version;
   busyRead=true;$('reload').disabled=true;
   try {
-    const r=await link.call('read',{profile,threadId:selected});
+    const r=await scoped('read',{threadId:selected});
     if(v!==version) return;
     if(view?.turn!==r.turn) $('how').value='steer';
     const prev=threads.find(t=>t.id===selected);
-    if(prev&&(prev.status!==r.thread.status||prev.model!==r.thread.model||prev.effort!==r.thread.effort)){Object.assign(prev,r.thread);renderRows();}
+    if(prev&&(prev.outsideAccount!==r.thread.outsideAccount||prev.status!==r.thread.status||prev.model!==r.thread.model||prev.effort!==r.thread.effort)){Object.assign(prev,r.thread);renderRows();}
     view=r;
     transcript.latest(r,draw);
   } catch(e) {
@@ -566,12 +638,24 @@ async function refresh() {
 $('reload').onclick=()=>refresh();
 async function write(action,data={}) {
   if(!link||!canWrite||sending) return;
+  if(view?.thread.outsideAccount && !data.localConfirmed) {
+    const seq=version,expected=accountRef;
+    const parts=activeAccountNote();
+    if(data.text) parts.push(data.text.slice(0,650));
+    modal(L("Confirm the CLI login"),parts,[
+      [L("Cancel"),null,'quiet'],[data.text?L("Send with this account"):L("Continue"),()=>{
+        if(version!==seq||accountRef!==expected) return toast(L("Action canceled because the conversation changed."));
+        return write(action,{...data,localConfirmed:true});
+      },'primary']
+    ]);
+    return;
+  }
   const v=version,originalKey=key();
   sending=true;updateSend();
   const op=newId();
   const sendProfile=profile;
   try {
-    const response=await link.call(action,{...data,profile,threadId:selected==='new'?undefined:selected,operation:op});
+    const response=await scoped(action,{...data,threadId:selected==='new'?undefined:selected,operation:op});
     if(data.text&&drafts.get(originalKey)===data.text) drafts.delete(originalKey);
     if(v===version) {
       if(data.text) {$('prompt').value='';fitInput();}
@@ -600,10 +684,11 @@ function sendMessage() {
     const action=$('how').value;
     const turn=view.turn;
     const title=action==='queue'?L("Queue this message?"):L("Send to the running task?");
-    modal(title,[L("The existing CLI permissions apply. The task may edit files or run commands without asking again."),text.slice(0,650)],
+    const outside=view.thread.outsideAccount;
+    modal(title,[...(outside?activeAccountNote():[]),L("The existing CLI permissions apply. The task may edit files or run commands without asking again."),text.slice(0,650)],
       [[L("Cancel"),null,'quiet'],[action==='queue'?L("Queue"):L("Steer"),()=>{
         if(selected!==handoff||session!==version||view?.turn!==turn) return toast(L("The task changed. Your message was not sent."));
-        return write(action,{text,turn,confirmed:true});
+        return write(action,{text,turn,confirmed:true,localConfirmed:outside});
       },'primary']]);
   } else {
     const mode=$('mode').value;

@@ -316,7 +316,29 @@ const korean={
   "Camera frames stay on this device.": "카메라 영상은 이 기기에서만 처리됩니다.",
   "Model": "모델",
   "Reasoning effort": "추론 강도",
-  "Reset": "선택 초기화"
+  "Reset": "선택 초기화",
+  "The CLI login has changed. Reload the list and confirm the account before continuing.": "CLI 로그인 계정이 변경됐습니다. 목록을 새로 고치고 계정을 확인하세요.",
+  "Choose Current account or All local chats.": "현재 계정 또는 모든 로컬 대화를 선택하세요.",
+  "Only control devices can view all local chats.": "모든 로컬 대화는 제어 기기에서만 열 수 있습니다.",
+  "Confirm the active CLI login before acting on another account’s chat.": "다른 계정의 대화를 제어하려면 현재 CLI 로그인 계정을 확인하세요.",
+  "This conversation is not available in the selected profile.": "선택한 프로필에서 찾을 수 없는 대화입니다.",
+  "Chat history scope": "대화 표시 범위",
+  "Current account": "현재 계정",
+  "All local chats": "모든 로컬 대화",
+  "Other account": "다른 계정",
+  "Only chats available to the signed-in account.": "현재 로그인 계정에서 볼 수 있는 대화만 표시합니다.",
+  "Includes other accounts in this CLI profile.": "선택한 프로필의 다른 계정 기록도 표시합니다.",
+  "This chat is outside the current account’s list.": "현재 계정 목록에 없는 로컬 대화입니다.",
+  "Active CLI login": "현재 CLI 계정",
+  "This chat was saved under another login.": "다른 계정에 저장된 대화입니다.",
+  "Confirm the CLI login": "CLI 계정 확인",
+  "The CLI login will stay the same. Continuing may send earlier messages to the model using this login.": "CLI 로그인은 바뀌지 않습니다. 이어서 작업하면 이 로그인으로 이전 대화 내용이 모델에 전달될 수 있습니다.",
+  "Continue": "계속",
+  "No local runs in this profile.": "이 프로필에 로컬 실행 기록이 없습니다.",
+  "No local chats in this profile.": "이 프로필에 로컬 대화가 없습니다.",
+  "The CLI login changed. The list has been refreshed.": "CLI 로그인 계정이 바뀌어 목록을 새로 불러옵니다.",
+  "Send with this account": "이 계정으로 보내기",
+  "Action canceled because the conversation changed.": "대화가 바뀌어 작업을 취소했습니다."
 };
 export function L(text) {
   return locale==='ko'&&Object.hasOwn(korean,text)?korean[text]:text;

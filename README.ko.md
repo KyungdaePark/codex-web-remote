@@ -21,6 +21,7 @@
 ## 주요 기능
 
 - **여러 계정**을 각각의 `CODEX_HOME`으로 등록합니다. 프로필마다 CLI 로그인과 대화 기록을 따로 관리합니다.
+- **계정 변경 후 이전 대화 찾기** · 제어 기기에서 프로필 아래의 **현재 계정**을 **모든 로컬 대화**로 바꾸세요. 선택한 프로필에 남아 있는 다른 로그인 기록도 표시됩니다. 다른 계정 대화를 이어가기 전에 현재 CLI 이메일을 확인하세요.
 - **프로젝트와 대화**를 폴더별로 보거나 최근 순으로 정렬합니다. ⌘/Ctrl + K로 제목을 검색합니다. 실행 기록 탭에서 `codex exec` 기록도 확인할 수 있습니다.
 - **이전 기록**은 대화 위쪽에 가까워지면 자동으로 불러옵니다. 읽던 위치는 유지되고 아래쪽 화살표로 최신 메시지로 돌아갑니다.
 - **작업 제어**에서 추가 지시, 메시지 예약과 취소, 예약 실행, 작업 중단을 지원합니다.
@@ -31,7 +32,7 @@
 
 ## 화면 보기
 
-[데스크톱 브라우저](docs/screenshots/desktop.png) · [PC에서 작업에 응답하기](docs/screenshots/browser-review.png) · [프로젝트 목록](docs/screenshots/projects.png) · [폰에서 질문에 답하기](docs/screenshots/question.png) · [다크 모드](docs/screenshots/models.png)
+[데스크톱 브라우저](docs/screenshots/desktop.png) · [PC에서 작업에 응답하기](docs/screenshots/browser-review.png) · [프로젝트 목록](docs/screenshots/projects.png) · [모든 로컬 대화](docs/screenshots/local-chats-ko.png) · [계정 확인](docs/screenshots/login-check-ko.png) · [폰에서 질문에 답하기](docs/screenshots/question.png) · [다크 모드](docs/screenshots/models.png)
 
 | 브라우저 등록 | 기존 대화 이어가기 | 모델과 추론 강도 선택 |
 |:---:|:---:|:---:|
@@ -83,7 +84,7 @@ npm run install:service
 [여러 프로필](docs/setup.md#multiple-profiles) · [서비스 없이 직접 실행](docs/setup.md#foreground-mode) · [기존 설치 업그레이드](docs/setup.md#upgrading-an-existing-installation)
 
 > [!IMPORTANT]
-> 제어 기기는 PC에 등록된 모든 프로필에서 작업할 수 있습니다. 새 메시지는 기본적으로 읽기 전용입니다. 실행 중인 작업에 추가 지시를 보내거나 예약 메시지를 실행할 때는 기존 CLI 세션의 권한이 적용됩니다. 전체 접근이 허용된 세션이라면 별도의 승인 없이 명령을 실행할 수 있습니다.
+> 제어 기기에서는 각 프로필의 로그인 이메일 전체와 다른 계정의 로컬 기록도 확인할 수 있습니다. 보기 전용 기기는 현재 계정 목록만 볼 수 있으며 이메일 일부는 가려집니다. 새 메시지는 기본적으로 읽기 전용입니다. 실행 중인 작업에 추가 지시를 보내거나 예약 메시지를 실행할 때는 기존 CLI 세션의 권한이 적용됩니다. 전체 접근이 허용된 세션이라면 별도의 승인 없이 명령을 실행할 수 있습니다.
 
 ## 연결 구조
 

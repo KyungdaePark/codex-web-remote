@@ -69,7 +69,7 @@ async function handle(s,req) {
     if(registry.get(s.gate)===s.record) await write(s,{id,result});
   } catch(err) {
     const error=err instanceof VisibleError ? err.message : "Check Codex on the host.";
-    await write(s,{id,error});
+    await write(s,{id,error,accountChanged:err instanceof VisibleError&&err.accountChanged===true});
   } finally {s.inFlight--;}
 }
 async function onFrame(s,body) {

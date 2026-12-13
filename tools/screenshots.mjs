@@ -47,6 +47,27 @@ async function client(mobile,theme,locale='en-US') {
   await page.waitForSelector('.row');
   assert.equal(await page.innerText('#host'),'studio');
   if(mobile&&theme==='light'&&!locale.startsWith('ko')) await capture(page,'projects');
+  if(mobile&&theme==='light') {
+    await page.click('#scopeLocal');
+    const old=page.locator('.row',{hasText:'Previous login project'});
+    await old.waitFor();
+    await page.evaluate(()=>document.activeElement.blur());
+    await capture(page,locale.startsWith('ko')?'local-chats-ko':'local-chats');
+    if(locale.startsWith('ko')) {
+      await old.click();
+      await page.waitForSelector('#messages .msg.answer');
+      await page.fill('#prompt','이전 테스트 결과를 표로 정리해 줘.');
+      await page.click('#send');
+      await page.waitForSelector('#dialog');
+      await page.evaluate(()=>document.activeElement.blur());
+      await capture(page,'login-check-ko');
+      await page.click('#x');
+      await page.click('#back');
+    }
+    await page.click('#scopeCurrent');
+    await old.waitFor({state:'detached'});
+    await page.waitForSelector('.row');
+  }
   const target=(!mobile&&theme==='dark')?'Keep scroll position stable':prompt;
   await page.locator('.row',{hasText:target}).first().click();
   await page.waitForSelector(!mobile&&theme==='dark'?'.msg.answer':'.codeblock');

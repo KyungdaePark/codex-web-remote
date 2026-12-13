@@ -4,7 +4,7 @@ import os from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {randomUUID} from 'node:crypto';
+import {createHmac,randomBytes,randomUUID} from 'node:crypto';
 import WebSocket from 'ws';
 import {archivePage} from './archive.js';
 
@@ -26,6 +26,9 @@ function input(text) {
   if (typeof text!=='string'||!text.trim()||text.length>10000) fail("Enter a message of 1 to 10,000 characters.");
   return [{type:'text',text:text.trim(),text_elements:[]}];
 }
+// A connector-local tag catches login changes, including workspace changes with the same email.
+// The browser never receives the underlying account or workspace identifiers.
+const refKey=randomBytes(32);
 function emailHint(s) {
   return typeof s==='string' && s.includes('@') ? s.slice(0,Math.min(4,s.indexOf('@')))+'…@'+s.split('@').at(-1) : 'ChatGPT';
 }
@@ -53,7 +56,7 @@ function thread(t) {
     id:t.id,title:clip(t.name||t.preview||"New chat",126).replace(/\s+/g,' '),cwd:clip(t.cwd,1024),
     model:clip(t.model,140),effort:clip(t.reasoningEffort,60),
     time:t.updatedAt,status:status(t.status),flags:t.status?.activeFlags||[],
-    source:t.source==='exec'?'exec':'chat',canWrite:t.canAcceptDirectInput!==false
+    outsideAccount:t.outsideAccount===true,source:t.source==='exec'?'exec':'chat',canWrite:t.canAcceptDirectInput!==false
   };
 }
 function changedFile(change,cwd) {
@@ -294,24 +297,49 @@ class LocalRpc {
     this.pending.delete(rpcId);
     return {ok:true};
   }
-  async account() {
-    const {account}=await this.call('account/read',{refreshToken:false});
+  async account(access='view',expected) {
+    const {account,userId,workspaceRouting}=await this.call('account/read',{refreshToken:false});
+    const email=typeof account?.email==='string'?account.email.trim():'';
+    const accountRef=createHmac('sha256',this.config.hostKey||refKey).update('codex-web-remote/account/1/')
+      .update(JSON.stringify([this.profile.id,account?.type,userId,workspaceRouting?.chatgptAccountId,account?.workspaceName,email]))
+      .digest('base64url');
+    if(expected!==undefined && expected!==accountRef) {
+      const error=new VisibleError("The CLI login has changed. Reload the list and confirm the account before continuing.");
+      error.accountChanged=true;
+      throw error;
+    }
     if(account?.type!=='chatgpt') fail("Sign in to ChatGPT in the selected CLI profile.");
-    return emailHint(account.email);
+    const label=access==='control'&&email.includes('@')?email:emailHint(email);
+    return {account:label,accountRef};
   }
-  list(args) {
-    return this.call('thread/list',{...args,currentAccountOnly:true,useStateDbOnly:true,archived:false,sortKey:'updated_at'});
+  list(args,scope='current') {
+    // Only an explicitly authorized local scope can drop the current-login filter.
+    return this.call('thread/list',{...args,currentAccountOnly:scope!=='local',useStateDbOnly:true,archived:false,sortKey:'updated_at'});
   }
-  async visible(id) {
+  async rows(data,scope) {
+    if(scope!=='local'||!data.length) return data.map(thread);
+    // Batch the membership check, preserving the ordering and cursor of the original page.
+    const visible=await this.list({includedThreadIds:data.map(t=>t.id),limit:data.length,
+      sourceKinds:['cli','vscode','appServer','exec']});
+    const current=new Set(visible.data.map(t=>t.id));
+    return data.map(t=>thread({...t,outsideAccount:!current.has(t.id)}));
+  }
+  async visible(id,scope='current') {
     if(!idOK(id)) fail("Invalid chat ID.");
-    // turn/start can return just before the new thread is committed to the local index.
-    // Retry the same account filter and never fall back to an unrestricted thread/read.
+    const args={includedThreadIds:[id],sourceKinds:['cli','vscode','appServer','exec'],limit:1};
+    // turn/start may return before the index commit. Retry the requested scope only.
     for(const wait of this.attached.has(id)?[0,40,100,240,500,850]:[0]) {
       if(wait) await delay(wait);
-      const r=await this.list({includedThreadIds:[id],sourceKinds:['cli','vscode','appServer','exec'],limit:1});
-      const t=r.data.find(x=>x.id===id);
-      if(t) return t;
+      const current=await this.list(args);
+      const own=current.data.find(x=>x.id===id);
+      if(own) return {...own,outsideAccount:false};
+      if(scope==='local') {
+        const local=await this.list(args,scope);
+        const t=local.data.find(x=>x.id===id);
+        if(t) return {...t,outsideAccount:true};
+      }
     }
+    if(scope==='local') fail("This conversation is not available in the selected profile.");
     fail("This chat is not visible to the current account in this profile.");
   }
   async attach(t) {
@@ -417,40 +445,51 @@ export class Codex {
   async request(req,access='control') {
     const {action,profile,id}=req;
     const profiles=this.config.profiles.map(p=>({id:p.id,title:p.title,folder:path.basename(p.home)}));
-    if(action==='info') return {host:this.config.host,profiles,access,home:os.homedir(),roots:access==='control'?this.config.roots:[]};
+    if(action==='info') return {localHistory:access==='control',host:this.config.host,profiles,access,home:os.homedir(),roots:access==='control'?this.config.roots:[]};
     const c=this.clients.get(profile);
     if(!c) fail("Unknown profile.");
     if(!['list','read','models','status','create','start','steer','queue','queueStart','queueRemove','interrupt','respond','join'].includes(action)) fail("Unsupported request.");
+    const scope=req.scope===undefined?'current':req.scope;
+    if(scope!=='current'&&scope!=='local') fail("Choose Current account or All local chats.");
+    if(scope==='local' && access!=='control') fail("Only control devices can view all local chats.");
     const write=!['list','read','models','status'].includes(action);
     if(write && access!=='control') fail("View-only device.");
     if(req.choice!=null&&!['create','start'].includes(action)) fail("Cannot change the model of an active task.");
     await c.ensure();
+    const identity=await c.account(access,req.accountRef);
+    const verify=()=>c.account(access,identity.accountRef);
     if(action==='models') {
-      const t=id!=null?await c.visible(id):null;
+      const t=id!=null?await c.visible(id,scope):null;
       if(!t && access!=='control') fail("View-only device.");
       return c.options(t,t?undefined:await this.workspace(req.cwd,false));
     }
     if(action==='status') {
-      const t=id!=null?await c.visible(id):null;
-      const account=await c.account();
+      const t=id!=null?await c.visible(id,scope):null;
       const usage=await c.usage().catch(()=>[]);
-      return {account,usage,thread:t?thread(t):null};
+      await verify();
+      return {...identity,scope,usage,thread:t?thread(t):null};
     }
     if(action==='list') {
       const args={limit:35,cursor:page(req.cursor),searchTerm:clip(req.q,120).trim()||undefined};
       let kind=req.kind==='exec'?'exec':'chat';
       // The indexed default interactive query is much faster than an explicit list of equivalent sources.
-      let [account,r]=await Promise.all([c.account(),c.list({...args,sourceKinds:kind==='exec'?['exec']:undefined})]);
+      let r=await c.list({...args,sourceKinds:kind==='exec'?['exec']:undefined},scope);
       if(!req.kind && !args.cursor && !args.searchTerm && !r.data.length) {
-        const execs=await c.list({...args,sourceKinds:['exec']});
+        const execs=await c.list({...args,sourceKinds:['exec']},scope);
         if(execs.data.length) {r=execs;kind='exec';}
       }
-      return {account,kind,threads:r.data.map(thread),cursor:r.nextCursor||null};
+      const threads=await c.rows(r.data,scope);
+      await verify();
+      return {...identity,scope,kind,threads,cursor:r.nextCursor||null};
     }
-    if(action==='read') return c.history(await c.visible(id),req.cursor);
+    if(action==='read') {
+      const result=await c.history(await c.visible(id,scope),req.cursor);
+      await verify();
+      return {...result,scope,accountRef:identity.accountRef};
+    }
     if(!idOK(req.operation)) fail("Missing operation ID.");
     // Serialize writes to a thread and retain a small idempotency cache across client reconnects.
-    const key=profile+':'+req.operation;
+    const key=profile+':'+identity.accountRef+':'+req.operation;
     for(const [k,v] of this.writes) if(v.expiry<Date.now()) this.writes.delete(k);
     if(this.writes.has(key)) return this.writes.get(key).result;
     if(this.writes.size>=256) fail("Too many requests. Try again shortly.");
@@ -458,24 +497,28 @@ export class Codex {
     if(conflict) fail("This chat is still processing the previous request.");
     const op={id,profile,busy:true,expiry:Date.now()+300000};
     this.writes.set(key,op);
-    op.result=this.write(c,req).finally(()=>{op.busy=false;});
+    op.result=this.write(c,req,scope,verify).finally(()=>{op.busy=false;});
     return op.result;
   }
-  async write(c,req) {
+  async write(c,req,scope,verify) {
     const {action,id,operation}=req;
     const editable=req.mode==='workspace';
     const review={approvalPolicy:'on-request',approvalsReviewer:'user'};
     if(action==='create') {
       const content=input(req.text);
       const cwd=await this.workspace(req.cwd,editable);
-      await c.account();
       const override=await c.override(req.choice,null,cwd);
+      await verify();
       const r=await c.call('thread/start',{cwd,...review,model:override.model,sandbox:editable?'workspace-write':'read-only'});
       c.attached.add(r.thread.id);
+      await verify();
       const started=await c.call('turn/start',{threadId:r.thread.id,input:content,clientUserMessageId:operation,...override});
       return {id:r.thread.id,turn:started.turn.id};
     }
-    const t=await c.visible(id);
+    const t=await c.visible(id,scope);
+    if(t.outsideAccount && (req.localConfirmed!==true||!req.accountRef))
+      fail("Confirm the active CLI login before acting on another account’s chat.");
+    await verify();
     if(t.canAcceptDirectInput===false) fail("This chat does not accept input.");
     if(action==='respond') return c.respond(id,req);
     if(action==='join') {
@@ -488,12 +531,14 @@ export class Codex {
       const queue=await c.call('thread/queue/list',{threadId:id});
       if(!queue.data.some(q=>q.id===req.queuedId)) fail("The queued message was processed or removed.");
       const target={threadId:id,queuedSubmissionId:req.queuedId};
+      await verify();
       if(action==='queueRemove') {
         if(!(await c.call('thread/queue/delete',target)).deleted) fail("This message has already been processed.");
         return {id,ok:true};
       }
       if(status(t.status)==='active') fail("Wait for the active turn to finish.");
       await c.attach(t);
+      await verify();
       const started=await c.call('thread/queue/start',target);
       return {id,turn:started.turn.id};
     }
@@ -503,8 +548,9 @@ export class Codex {
       await this.workspace(t.cwd,editable);
       const override=await c.override(req.choice,t);
       await c.attach(t);
-      const fresh=await c.visible(id);
-      if(status(fresh.status)==='active' || fresh.cwd!==t.cwd) fail("Chat state changed. Refresh first.");
+      const fresh=await c.visible(id,scope);
+      await verify();
+      if(status(fresh.status)==='active' || fresh.cwd!==t.cwd || fresh.outsideAccount!==t.outsideAccount) fail("Chat state changed. Refresh first.");
       const sandboxPolicy=editable ? {type:'workspaceWrite',writableRoots:[],networkAccess:false} : {type:'readOnly',networkAccess:false};
       const r=await c.call('turn/start',{threadId:id,input:content,...review,sandboxPolicy,clientUserMessageId:operation,...override});
       return {id,turn:r.turn.id};
@@ -513,6 +559,7 @@ export class Codex {
     await c.attach(t);
     const newest=await c.newest(t);
     if(newest?.status!=='inProgress'||newest.id!==req.turn) fail("This turn has ended. Refresh the chat.");
+    await verify();
     if(action==='interrupt') await c.call('turn/interrupt',{threadId:id,turnId:req.turn});
     if(action==='steer') await c.call('turn/steer',{threadId:id,expectedTurnId:req.turn,input:input(req.text),clientUserMessageId:operation});
     if(action==='queue') await c.call('thread/queue/add',{threadId:id,input:input(req.text),clientUserMessageId:operation});

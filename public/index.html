@@ -88,6 +88,13 @@
         <span class="remote" data-icon="monitor"></span><span id="host"></span><span class="dot"></span>
         <span class="pick"><select id="profile" aria-label="CLI profile"></select><span data-icon="chevron"></span></span>
       </div>
+      <section class="historyScope" id="scopeSwitch" hidden>
+        <div class="scopeChoices" role="group" aria-label="Chat history scope">
+          <button id="scopeCurrent" type="button" aria-pressed="true" title="Only chats available to the signed-in account.">Current account</button>
+          <button id="scopeLocal" type="button" aria-pressed="false" title="Includes other accounts in this CLI profile.">All local chats</button>
+        </div>
+        <p id="scopeHint" hidden>Includes other accounts in this CLI profile.</p>
+      </section>
       <div class="tabs">
         <button id="chats" aria-pressed="true">Projects</button>
         <button id="execs" aria-pressed="false">Runs</button>
@@ -123,6 +130,11 @@
           <button id="more" class="iconbtn" data-icon="more" aria-label="Details" title="Details"></button>
         </header>
         <p id="offline" hidden role="alert">Connection lost. Reconnecting…</p>
+        <div class="accountNotice" id="accountNotice" hidden>
+          <span class="scopeBadge">Other account</span>
+          <span>Active CLI login</span>
+          <bdi id="accountEmail"></bdi>
+        </div>
         <div id="startView" class="startView" hidden>
           <div class="startInner">
             <div class="blankmark" data-icon="folder"></div>

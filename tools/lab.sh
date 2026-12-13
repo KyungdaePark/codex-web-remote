@@ -4,9 +4,9 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
 case "$1" in
-  browser) checks=(test/scan.mjs test/browser.mjs test/actions.mjs) ;;
+  browser) export TEST_LOGIN_SCOPE=1; checks=(test/scan.mjs test/browser.mjs test/scope-browser.mjs test/actions.mjs) ;;
   history) export POCKET_LONG_TEST=1; checks=(test/experience.mjs) ;;
-  screenshots) export POCKET_LONG_TEST=1 POCKET_GALLERY=1; checks=(tools/screenshots.mjs) ;;
+  screenshots) export POCKET_LONG_TEST=1 POCKET_GALLERY=1 TEST_LOGIN_SCOPE=1; checks=(tools/screenshots.mjs) ;;
   *) echo 'Choose browser, history, or screenshots.' >&2; exit 2 ;;
 esac
 lab=$(mktemp -d -t pocket-lab.XXXXXXXX)
